@@ -1,0 +1,118 @@
+{
+  "bench_id": "bench-132ef2d282e6",
+  "status": "completed",
+  "context_profile": "code_python",
+  "results": [
+    {
+      "test_type": "single",
+      "pp": 65536,
+      "tg": 128,
+      "ttft_ms": 84252.1,
+      "tpot_ms": 29.2,
+      "gen_tps": 34.5,
+      "processing_tps": 777.9,
+      "e2e_latency_s": 88.271,
+      "total_throughput": 743.9,
+      "peak_memory_bytes": 23126293152,
+      "prompt_tokens": 65536,
+      "completion_tokens": 128,
+      "cached_tokens": 0,
+      "system_metrics": {
+        "sample_count": 347,
+        "interval_s": 0.25,
+        "cpu": {
+          "total_avg": 13.9,
+          "total_max": 46.4,
+          "p_avg": 8.0,
+          "e_avg": 31.7
+        },
+        "memory": {
+          "phys_footprint_peak": 22.87,
+          "mlx_active_peak": 21.42,
+          "mlx_cache_peak": 2.78,
+          "system_used_peak": 41.18,
+          "system_wired_peak": 29.65,
+          "total_ram": 64
+        },
+        "gpu": {
+          "util_avg": 98.5,
+          "util_max": 100.0
+        },
+        "thermal": {
+          "start": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "test_type": "single",
+      "pp": 131072,
+      "tg": 128,
+      "ttft_ms": 217056.6,
+      "tpot_ms": 19.08,
+      "gen_tps": 52.8,
+      "processing_tps": 603.9,
+      "e2e_latency_s": 220.311,
+      "total_throughput": 595.5,
+      "peak_memory_bytes": 25264890629,
+      "prompt_tokens": 131072,
+      "completion_tokens": 128,
+      "cached_tokens": 0,
+      "system_metrics": {
+        "sample_count": 865,
+        "interval_s": 0.25,
+        "cpu": {
+          "total_avg": 47.1,
+          "total_max": 99.8,
+          "p_avg": 40.1,
+          "e_avg": 68.1
+        },
+        "memory": {
+          "phys_footprint_peak": 25.43,
+          "mlx_active_peak": 23.47,
+          "mlx_cache_peak": 4.73,
+          "system_used_peak": 48.76,
+          "system_wired_peak": 33.04,
+          "total_ram": 64
+        },
+        "gpu": {
+          "util_avg": 98.4,
+          "util_max": 100.0
+        },
+        "thermal": {
+          "start": 0,
+          "max": 0
+        }
+      }
+    }
+  ],
+  "error": null,
+  "upload_state": {
+    "phase": "done",
+    "results": [
+      {
+        "context_length": 65536,
+        "id": "d8m9f6mj",
+        "url": "https://omlx.ai/benchmarks/performance/d8m9f6mj"
+      },
+      {
+        "context_length": 131072,
+        "id": "qhcqtfs6",
+        "url": "https://omlx.ai/benchmarks/performance/qhcqtfs6"
+      }
+    ],
+    "total": 2,
+    "success_count": 2,
+    "failed_count": 0,
+    "owner_hash": "61349c6777959f3f972acd6b4c9f096a36832d7433c8674563efea399fc2ec27",
+    "skipped_reason": null,
+    "skipped_features": [],
+    "feature_flags": [
+      {
+        "key": "lightning_mtp",
+        "label": "Lightning MTP"
+      }
+    ],
+    "skipped_count": 0
+  }
+}

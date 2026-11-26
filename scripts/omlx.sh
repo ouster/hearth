@@ -79,6 +79,11 @@ omlx_running() {
   launchctl print "gui/$(id -u)/${LABEL}" 2>/dev/null | grep -q 'state = running'
 }
 
+# PIDs listening on HEARTH_PORT (space-separated). Empty if none.
+listener_pids() {
+  lsof -nP -iTCP:"${HEARTH_PORT}" -sTCP:LISTEN -t 2>/dev/null | tr '\n' ' '
+}
+
 stop_omlx() {
   launchctl bootout "gui/$(id -u)/${LABEL}" >/dev/null 2>&1 || true
   if [ -f "$PIDFILE" ]; then
@@ -88,9 +93,25 @@ stop_omlx() {
     fi
     rm -f "$PIDFILE"
   fi
+  # App / DMG-started oMLX is not com.hearth.omlx and has no hearth.pid.
+  # Still tear down whatever is listening on our loopback port (ADR 0026).
+  who="$(listener || true)"
+  case "$who" in
+    omlx|Python|python*)
+      for pid in $(listener_pids); do
+        kill "$pid" 2>/dev/null || true
+      done
+      ;;
+  esac
   i=0
-  while [ "$i" -lt 20 ] && omlx_running; do
-    sleep 0.5
+  while [ "$i" -lt 40 ]; do
+    omlx_running && { sleep 0.5; i=$((i + 1)); continue; }
+    who="$(listener || true)"
+    case "$who" in
+      "" ) return 0 ;;
+      omlx|Python|python* ) sleep 0.5 ;;
+      * ) return 0 ;;
+    esac
     i=$((i + 1))
   done
 }
@@ -761,16 +782,11 @@ cmd_up() {
 
 cmd_down() {
   stop_omlx
-  i=0
-  while [ "$i" -lt 20 ]; do
-    who="$(listener || true)"
-    case "$who" in
-      "" ) break ;;
-      omlx|Python|python* ) sleep 1 ;;
-      * ) break ;;
-    esac
-    i=$((i + 1))
-  done
+  who="$(listener || true)"
+  if [ -n "$who" ]; then
+    echo "omlx: still listening on ${HEARTH_PORT} (${who})" >&2
+    exit 1
+  fi
   echo "oMLX stopped; nothing is listening on ${HEARTH_PORT}"
 }
 

@@ -1,0 +1,7 @@
+=== tool-smoke openai model=Inkling-2-Mini-oQ4e-mtp ===
+turn1: tool_calls=1 content_len=0
+  read_file
+turn2: tool_calls=2 content_len=0
+  read_file
+  list_directory
+FAIL — no write/edit in turn 2 (agent loop would stall)

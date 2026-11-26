@@ -1,0 +1,56 @@
+round 1 slot 0: status=200 ttft=36.246 total=39.066 tool_ok=1 finish=tool_calls 
+round 1 slot 1: status=200 ttft=106.166 total=109.048 tool_ok=1 finish=tool_calls 
+round 1 slot 2: status=200 ttft=107.817 total=109.683 tool_ok=1 finish=tool_calls 
+round 2 slot 0: status=200 ttft=106.738 total=109.674 tool_ok=1 finish=tool_calls 
+round 2 slot 1: status=200 ttft=35.748 total=39.679 tool_ok=1 finish=tool_calls 
+round 2 slot 2: status=200 ttft=108.384 total=109.878 tool_ok=1 finish=tool_calls 
+round 3 slot 0: status=200 ttft=110.31 total=112.128 tool_ok=1 finish=tool_calls 
+round 3 slot 1: status=200 ttft=36.29 total=40.618 tool_ok=1 finish=tool_calls 
+round 3 slot 2: status=200 ttft=108.768 total=111.419 tool_ok=1 finish=tool_calls 
+round 4 slot 0: status=200 ttft=108.742 total=110.417 tool_ok=1 finish=tool_calls 
+round 4 slot 1: status=200 ttft=36.38 total=40.368 tool_ok=1 finish=tool_calls 
+round 4 slot 2: status=200 ttft=107.077 total=109.271 tool_ok=1 finish=tool_calls 
+round 5 slot 0: status=200 ttft=104.101 total=107.777 tool_ok=1 finish=tool_calls 
+round 5 slot 1: status=200 ttft=35.978 total=39.491 tool_ok=1 finish=tool_calls 
+round 5 slot 2: status=200 ttft=109.211 total=110.094 tool_ok=1 finish=tool_calls 
+round 6 slot 0: status=200 ttft=103.895 total=108.368 tool_ok=1 finish=tool_calls 
+round 6 slot 1: status=200 ttft=36.279 total=39.779 tool_ok=1 finish=tool_calls 
+round 6 slot 2: status=200 ttft=109.327 total=109.971 tool_ok=1 finish=tool_calls 
+round 7 slot 0: status=200 ttft=36.814 total=40.339 tool_ok=1 finish=tool_calls 
+round 7 slot 1: status=200 ttft=104.74 total=108.305 tool_ok=1 finish=tool_calls 
+round 7 slot 2: status=200 ttft=109.753 total=110.383 tool_ok=1 finish=tool_calls 
+round 8 slot 0: status=200 ttft=107.778 total=109.861 tool_ok=1 finish=tool_calls 
+round 8 slot 1: status=200 ttft=36.345 total=41.31 tool_ok=1 finish=tool_calls 
+round 8 slot 2: status=200 ttft=109.428 total=110.734 tool_ok=1 finish=tool_calls 
+round 9 slot 0: status=200 ttft=108.156 total=108.822 tool_ok=1 finish=tool_calls 
+round 9 slot 1: status=200 ttft=35.856 total=39.267 tool_ok=1 finish=tool_calls 
+round 9 slot 2: status=200 ttft=103.047 total=106.702 tool_ok=1 finish=tool_calls 
+round 10 slot 0: status=200 ttft=36.244 total=39.667 tool_ok=1 finish=tool_calls 
+round 10 slot 1: status=200 ttft=103.622 total=107.21 tool_ok=1 finish=tool_calls 
+round 10 slot 2: status=200 ttft=108.755 total=109.423 tool_ok=1 finish=tool_calls 
+# Concurrency bench — inkling-c3-main
+
+| | |
+|---|---|
+| Base URL | `http://127.0.0.1:1234/v1` |
+| Role | `Inkling-2-Mini-oQ4e-mtp` |
+| Concurrency × rounds | 3 × 10 = 30 requests |
+| Target prompt tokens | 30000 (actual median 31818) |
+| Client timeout | 300 s |
+| Run | 2026-11-27T08:25:26 → 2026-11-27T08:43:48 (1102 s wall) |
+| Footprint process match | `python|omlx|\.omlx/` |
+
+## Result
+
+| Metric | Value |
+|---|---|
+| Valid `read_file` tool calls | 30 / 30 |
+| Timeouts (client, 300 s) | 0 |
+| HTTP errors | 0 |
+| Other failures (bad/no tool call, stream error) | 0 |
+| TTFB p50 / p95 | 0.1 s / 0.2 s |
+| TTFT p50 / p95 (requests that produced a token) | 104.7 s / 109.8 s |
+| Total time p50 / p95 (successful) | 108.4 s / 111.4 s |
+| Peak footprint (sum of matched processes) | 36.1 GB |
+
+Raw: `raw.tsv`, `footprint.tsv`.

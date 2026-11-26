@@ -135,6 +135,15 @@ Results: `bench/results/2026-11-21-1450-ripple-65b`,
 | `coding-brain` | `frogggias/Ripple-65B-Preview-MLX-4bit` | 34 GB | 322.6 s | ~54 GB | 03/04 strong; denser than Coder-Next | Rejected — too slow for agents. Weights deleted |
 | `deep-brain` | `nativ-community/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-4bit` | 40 GB | 60.0 s | ~50–51 GB | 03/04 strong; ~50 tok/s short; VLM; OpenMDW-1.1 | **Promoted** on 64 GB (ADR 0053). Not coding-brain (60 s vs Coder-Next 27 s) |
 
+**64 GB challenger (2026-11-27, oMLX 0.8.4)**
+
+`bench/results/2026-11-27-inkling-2-mini`. Compared to board
+[2vu1azlq](https://omlx.ai/benchmarks/performance/2vu1azlq).
+
+| Challenges | Weights (HF) | Size *(repo)* | c1 TTFT p50 (~30k) | Perf 128k PP/TG | Outcome |
+|---|---|---|---|---|---|
+| agent/deep/main | `mlx-community/Inkling-2-Mini-oQ4e-mtp` | 16 GB | c1 35.7 s; **c3 104.7 s** (30/30, peak 36 GB) | 604 / 53 ([qhcqtfs6](https://omlx.ai/benchmarks/performance/qhcqtfs6)) | **Rejected** — c3 worse than OptiQ; tool-smoke FAIL. Weights deleted after bench (`2026-11-27-inkling-2-mini`, `2026-11-27-inkling-c3-main`) |
+
 **Alternatives by tier**
 
 | Tier | Model | Kind | 4-bit size | Notes |
@@ -154,6 +163,7 @@ Results: `bench/results/2026-11-21-1450-ripple-65b`,
 | 48 | Devstral Small 2, Gemma 4 31B, Qwen3.6-27B | deep | 14–17 GB | Swap alternatives to Qwen3.8-27B |
 | 64 | Qwen3-Coder-Next 80B-A3B | agent | ~46 GB | SWE-bench Verified 70.6 (vendor). ~10 GB left for KV; no deep beside. Live `coding-brain` |
 | 64 | Nemotron 3.5 Bolt 74B-A9B 4-bit | deep | 40 GB *(repo)*, peak ~51 GB | Live `deep-brain` on 64 GB (ADR 0053). VLM weights; OpenMDW-1.1. Not a coding-brain replacement |
+| 64 | Inkling-2-Mini oQ4e+mtp | agent/deep/main | 16 GB *(repo)* | Benched 2026-11-27: c1 35.7 s; c3 104.7 s vs OptiQ 59.8 s; tool-smoke FAIL. Weights removed |
 | 64 | Ripple-65B Preview 4-bit | coding/deep | 34 GB *(repo)* | Benched 2026-11-21: c1 TTFT p50 323 s — rejected for agents. Weights removed |
 | 64 | gpt-oss-120b, Nemotron 3 Super 120B-A12B | deep | 64–72 GB | Do not fit; need 96 GB+ |
 | 128 | Qwen3.5-122B-A10B | deep or agent | 63–75 GB peak | oMLX bench, M3 Max: 42 tok/s, 63.4 GB. ~65 tok/s reported on M5 Max |
