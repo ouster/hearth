@@ -84,34 +84,52 @@ ai_volume() {
   printf 'hearth-%s' "$kind"
 }
 
+# Parse NAME=value from HEARTH_ENV into stdout (one line). Empty if absent.
+# Does not print other keys. Placeholders yield empty.
+_hearth_env_file_val() {
+  local name="$1" line val
+  [ -f "$HEARTH_ENV" ] || return 0
+  line=$(grep -E "^[[:space:]]*(export[[:space:]]+)?${name}=" "$HEARTH_ENV" | tail -1 || true)
+  [ -n "$line" ] || return 0
+  val="${line#*=}"
+  val="${val%\"}"; val="${val#\"}"; val="${val%\'}"; val="${val#\'}"
+  case "$val" in
+    ''|*...|CHANGEME|*CHANGEME*) return 0 ;;
+    *) printf '%s' "$val" ;;
+  esac
+}
+
 # Read the host token into THIS shell without exporting it. `set -a` would
 # hand it to every child — including the Podman VM boot.sh starts, which
 # outlives the script. Callers that need a child to see the API key
 # export that one variable themselves. Placeholders are dropped.
+# Also loads non-secret host pins from the same file when unset in the
+# process: HEARTH_RESIDENT_OVERRIDE (ADR 0054), HEARTH_RAM_GB (ADR 0032).
 ai_load_env() {
-  local line name val
+  local name val
   [ -f "$HEARTH_ENV" ] || return 0
   for name in OMLX_HOST_TOKEN; do
-    line=$(grep -E "^[[:space:]]*(export[[:space:]]+)?${name}=" "$HEARTH_ENV" | tail -1 || true)
-    if [ -z "$line" ]; then
+    val="$(_hearth_env_file_val "$name")"
+    if [ -z "$val" ]; then
       unset "$name"
       continue
     fi
-    val="${line#*=}"
-    val="${val%\"}"; val="${val#\"}"; val="${val%\'}"; val="${val#\'}"
-    case "$val" in
-      ''|*...|CHANGEME|*CHANGEME*) unset "$name" ;;
-      *)
-        printf -v "$name" '%s' "$val"
-        # Unexport so children do not inherit the token. bash: export -n.
-        # zsh: typeset +x (export -n is not a zsh option).
-        if [ -n "${BASH_VERSION:-}" ]; then
-          export -n "$name"
-        elif [ -n "${ZSH_VERSION:-}" ]; then
-          typeset -g +x "$name"
-        fi
-        ;;
-    esac
+    printf -v "$name" '%s' "$val"
+    # Unexport so children do not inherit the token. bash: export -n.
+    # zsh: typeset +x (export -n is not a zsh option).
+    if [ -n "${BASH_VERSION:-}" ]; then
+      export -n "$name"
+    elif [ -n "${ZSH_VERSION:-}" ]; then
+      typeset -g +x "$name"
+    fi
+  done
+  for name in HEARTH_RESIDENT_OVERRIDE HEARTH_RAM_GB; do
+    # bash 3.2: indirect expand without nameref / declare -n.
+    eval "val=\${$name-}"
+    if [ -z "$val" ]; then
+      val="$(_hearth_env_file_val "$name")"
+      [ -n "$val" ] && printf -v "$name" '%s' "$val"
+    fi
   done
   return 0
 }
@@ -187,10 +205,14 @@ hearth_all_rows() {
 # min_ram (column 9) at or below hearth_ram_gb; a "-" min_ram applies to
 # every host. Printed as the first eight columns, in file order. Prints
 # nothing for a role no tier fits — callers must fail loudly on that.
+# HEARTH_RESIDENT_OVERRIDE (ADR 0054): if set to a resolved omlx chat role,
+# that role becomes resident and the previous chat resident becomes swap.
 hearth_resolved_roles() {
-  local root="${ROOT:?ROOT not set}" ram
+  local root="${ROOT:?ROOT not set}" ram override rows
+  # Host pins may live only in HEARTH_ENV (launchd does not export them).
+  ai_load_env
   ram=$(hearth_ram_gb) || { echo "cannot read RAM" >&2; return 1; }
-  awk -F'\t' -v OFS='\t' -v ram="$ram" '
+  rows=$(awk -F'\t' -v OFS='\t' -v ram="$ram" '
     /^[[:space:]]*(#|$)/ { next }
     {
       m = $9
@@ -202,7 +224,35 @@ hearth_resolved_roles() {
       }
     }
     END { for (i = 1; i <= n; i++) if (name[i] in row) print row[name[i]] }
-  ' "${root}/config/roles.tsv"
+  ' "${root}/config/roles.tsv") || return 1
+  override="${HEARTH_RESIDENT_OVERRIDE:-}"
+  if [ -z "$override" ]; then
+    [ -n "$rows" ] && printf '%s\n' "$rows"
+    return 0
+  fi
+  out=$(printf '%s\n' "$rows" | awk -F'\t' -v OFS='\t' -v want="$override" '
+    BEGIN { found = 0 }
+    {
+      n++
+      role[n] = $1; backend[n] = $2; key[n] = $3; ctx[n] = $4
+      slots[n] = $5; weights[n] = $6; draft[n] = $7; load[n] = $8
+      if ($1 == want && $2 == "omlx" && $8 != "edit" && $8 != "-") found = n
+    }
+    END {
+      if (!found) {
+        print "HEARTH_RESIDENT_OVERRIDE=" want ": not a resolved omlx chat role for this host" > "/dev/stderr"
+        exit 2
+      }
+      for (i = 1; i <= n; i++) {
+        L = load[i]
+        if (i == found) L = "resident"
+        else if (backend[i] == "omlx" && load[i] == "resident" && role[i] !~ /edit/) L = "swap"
+        print role[i], backend[i], key[i], ctx[i], slots[i], weights[i], draft[i], L
+      }
+    }
+  ') || return $?
+  [ -n "$out" ] && printf '%s\n' "$out"
+  return 0
 }
 
 # This host's rows: role backend key ctx slots weights.
