@@ -47,7 +47,12 @@ function check(tool, args, sessionID) {
 function before(input, output) {
   const tool = input?.tool || input?.toolName || ""
   const args = output?.args ?? input?.args ?? input?.tool_input ?? {}
-  const sid = input?.sessionID || input?.sessionId || input?.session_id || ""
+  const sid =
+    input?.sessionID ||
+    input?.sessionId ||
+    input?.session_id ||
+    input?.session?.id ||
+    ""
   check(tool, args, sid)
 }
 

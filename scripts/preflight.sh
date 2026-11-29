@@ -97,6 +97,12 @@ EOF
   else
     bad "no resident chat role fits this host (${host_ram} GB) — omlx.sh up will refuse (ADR 0032)"
   fi
+  # ADR 0054: a host pin changes the boot resident. Clients default to
+  # main-brain (ADR 0048), so say so. The value is a role name, not a secret.
+  ovr="${HEARTH_RESIDENT_OVERRIDE:-$(_hearth_env_file_val HEARTH_RESIDENT_OVERRIDE)}"
+  if [ -n "$ovr" ] && [ "$ovr" != "main-brain" ]; then
+    wrn "HEARTH_RESIDENT_OVERRIDE=${ovr} (ADR 0054): boot resident is ${ovr}, main-brain is swap — clients that default to main-brain are not served by it"
+  fi
 
   while IFS="$(printf '\t')" read -r role _ _ _ _ w; do
     [ -n "$role" ] || continue
@@ -119,9 +125,11 @@ EOF
   while IFS="$(printf '\t')" read -r role _ key _ _ w; do
     [ -n "$role" ] || continue
     grep -qF "$key" "$MODELS_MD" && ok "${role}: ${key} documented in MODELS.md" || bad "${role}: ${key} not in docs/MODELS.md (update both together)"
-    leaks=$(grep -rlF "$key" "$ROOT/scripts" "$ROOT/client" "$ROOT/bench/tasks" "$ROOT/CLAUDE.md" "$ROOT/README.md" "$ROOT/pins/digests.tsv" 2>/dev/null \
-      | grep -v '/pins/digests.tsv$' | sed "s|^$ROOT/||" | tr '\n' ' ')
-    [ -z "$leaks" ] && ok "${role}: model key is not hardcoded in scripts, client, or bench tasks (pins/digests.tsv may record it)" \
+    # docs/decisions keeps history; MODELS.md is the other allowed file.
+    leaks=$(grep -rlF "$key" "$ROOT/scripts" "$ROOT/client" "$ROOT/bench/tasks" "$ROOT/CLAUDE.md" "$ROOT/README.md" \
+              "$ROOT/docs" "$ROOT/.claude" "$ROOT/rules" "$ROOT/pins/digests.tsv" 2>/dev/null \
+      | grep -v -e '/pins/digests.tsv$' -e '/docs/MODELS.md$' -e '/docs/decisions/' | sed "s|^$ROOT/||" | tr '\n' ' ')
+    [ -z "$leaks" ] && ok "${role}: model key is not hardcoded in scripts, client, docs, skills or bench tasks (pins/digests.tsv may record it)" \
                      || bad "rule 1: ${key} also named in ${leaks}"
   done <<EOF
 $(hearth_all_rows | awk -F'\t' '!seen[$3]++')
@@ -282,8 +290,8 @@ fi
 
 # ---------------------------------------------------------------- hygiene
 hdr "Hygiene"
-crlf=$(find "$ROOT/scripts" "$ROOT/config" -type f \( -name '*.sh' -o -name '*.zsh' -o -name '*.tsv' \) -exec file {} \; 2>/dev/null | grep -c CRLF || true)
-[ "$crlf" -eq 0 ] && ok "no CRLF line endings in scripts/config" \
+crlf=$(find "$ROOT/scripts" "$ROOT/client" "$ROOT/config" -type f \( -name '*.sh' -o -name '*.zsh' -o -name '*.tsv' \) -exec file {} \; 2>/dev/null | grep -c CRLF || true)
+[ "$crlf" -eq 0 ] && ok "no CRLF line endings in scripts/client/config" \
                   || bad "${crlf} file(s) have CRLF — breaks shebangs and launchd"
 # Retired role names (ADR 0039). History keeps them; live files must not.
 # Independent of the CRLF check: ok/bad return 0, so chaining them hides one.
@@ -296,14 +304,15 @@ old=$(git -C "$ROOT" grep -lE '(^|[^-[:alnum:]_])local-(main|deep|edit)([^[:alnu
 
 # macOS /bin/bash is 3.2. --exclude this file: it contains the patterns.
 bash4=$(grep -lnE 'declare -A|local -A|mapfile|readarray|\$\{[A-Za-z_]+\^\^|\$\{[A-Za-z_]+,,' \
-          "$ROOT"/scripts/*.sh 2>/dev/null \
+          "$ROOT"/scripts/*.sh "$ROOT"/client/*.sh 2>/dev/null \
         | grep -v 'preflight\.sh$' | xargs -n1 basename 2>/dev/null | tr '\n' ' ')
 [ -z "$bash4" ] && ok "no bash 4+ syntax (macOS /bin/bash is 3.2)" || bad "bash 4+ syntax in: ${bash4}"
 
 # Unguarded empty-array expansion is fatal under `set -u` on bash 3.2 only.
-unguarded=$(grep -lnE '"\$\{[A-Za-z_]+\[@\]\}"' "$ROOT"/scripts/*.sh 2>/dev/null \
-            | grep -v 'preflight\.sh$' \
-            | xargs -I{} sh -c 'grep -q "\[@\]+" {} || basename {}' 2>/dev/null | tr '\n' ' ')
+# Per line: a guarded expansion elsewhere in the file does not cover this one.
+unguarded=$(grep -nE '"\$\{[A-Za-z_]+\[@\]\}"' "$ROOT"/scripts/*.sh "$ROOT"/client/*.sh 2>/dev/null \
+            | grep -v -e '/preflight\.sh:' -e '\[@\]+' \
+            | sed -E "s|^$ROOT/||; s|^([^:]+:[0-9]+):.*|\\1|" | tr '\n' ' ')
 [ -z "$unguarded" ] && ok "array expansions guarded" || wrn "possibly unguarded array expansion in: ${unguarded} — use \${arr[@]+\"\${arr[@]}\"}"
 
 # ---------------------------------------------------------------- verdict

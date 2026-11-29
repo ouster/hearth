@@ -138,14 +138,16 @@ anything an agent spawns, would then hold it.
 | `tool-smoke.sh` | Zed-like read → write tool loop | 0 / 1 |
 | `concurrency-bench.sh`, `bench.sh` | load behaviour; quality tasks | — |
 | `sandbox-probe.sh` | sandboxed agents reach :1234 and nothing else | 0 / 1 |
-| `vscode-check.sh` | VS Code settings keep code on the host: no Copilot completions/NES/code search, telemetry off, loopback endpoints only | 0 / 1 / 2 |
+| `vscode-check.sh` | VS Code settings: Copilot code search off, telemetry off, no literal key in a readable file. Copilot completions are allowed (ADR 0041); a cloud endpoint or model warns (ADR 0056) | 0 / 1 / 2 |
 | `loop-guard.sh --self-test` | the loop guard denies repeats and stops over budget, for VS Code, Cline, OpenCode, and Kilo | 0 / 1 |
 
 Exit 2 always means "could not run", never "found a problem".
 
-An unknown model name can be answered by the loaded role. Nothing new loads,
-but a typo'd model id silently gets `main-brain`. `healthcheck.sh` reports
-it as a warning.
+An unknown model name is refused with 404 (`healthcheck.sh` section 7,
+2026-11-29). A known role that is not loaded is different: nothing new
+loads, and the request can be answered by whatever is loaded, under the name
+asked for (`docs/IDES.md`). That case was not re-tested on 2026-11-29,
+because calling it can load a second model past the RAM ceiling.
 
 ## Measured (2026-10-31)
 

@@ -47,7 +47,7 @@ Files are in `~/Library/Application Support/Code/User/`.
    format **without `apiKey`**. Do not set a provider-level `url`: it would
    list every role. Default model id `main-brain` (max input 245760 for
    the 256K window). On a 64 GB host, optionally add `coding-brain`
-   (~90000) for after demand-load. Then the person sets the key in **Chat: Manage
+   (max input 81920: 98304 minus the 16384 output) for after demand-load. Then the person sets the key in **Chat: Manage
    Language Models** → `hearth`. VS Code stores it in its secret store and
    writes a `${input:…}` reference itself. A placeholder you type by hand
    fails with "API key required".
@@ -63,7 +63,7 @@ Follow README → *Cline* (past Sign in + field + models tables). Short form:
    Sign up) → OpenAI Compatible. Later: Settings → Provider → BYOK → Add
    Provider.
 2. Provider `hearth`, Base URL as above, Model Source URL empty. Add the
-   models: `main-brain` (262144, default), `deep-brain` (65536), and on a
+   models: `main-brain` (262144, default), `deep-brain` (65536 fits every tier; 98304 on a 64 GB host), and on a
    64 GB host `coding-brain` (98304). Capabilities: streaming, tools, reasoning;
    prompt cache off. Person pastes the key. Cline does **not** load
    weights — host runs `demand-load.sh` before a swap role.

@@ -6,7 +6,7 @@ Follow Quick start in order. The sections after it are reference. What was tried
 
 ## Quick start
 
-This path is one Mac, local oMLX, and the default role for your RAM. Each script is safe to re-run. A script tells you what is left. A script never reads your token.
+This path is one Mac, local oMLX, and the default role for your RAM. Each script is safe to re-run. A script tells you what is left. A script never prints your token.
 
 ### 1. Download
 
@@ -130,7 +130,7 @@ Use the command only when you have no key yet. macOS already includes `openssl`.
 
 ```bash
 openssl rand -hex 32 | pbcopy
-mkdir -p ~/.config/hearth && umask 077 && printf 'OMLX_HOST_TOKEN=%s\n' "$(pbpaste)" >> ~/.config/hearth/env && chmod 600 ~/.config/hearth/env && pbcopy </dev/null
+mkdir -p ~/.config/hearth && (umask 077 && printf 'OMLX_HOST_TOKEN=%s\n' "$(pbpaste)" >> ~/.config/hearth/env) && chmod 600 ~/.config/hearth/env && pbcopy </dev/null
 ```
 
 Each editor can get its own token later. See [Editors](#editors).
@@ -203,7 +203,7 @@ Reference. The quick start above is the path for a new host. A laptop that only 
 
 | Word | Meaning |
 |---|---|
-| model, weights | The AI itself is a set of large files called weights, 16–22 GB each here, kept under `~/.hearth/models` |
+| model, weights | The AI itself is a set of large files called weights, 16–45 GB each here, kept under `~/.hearth/models` |
 | oMLX | The free Mac program that loads the weights and answers requests, in the same format as cloud AI services ([omlx.ai](https://omlx.ai)) |
 | role, brain | A job name such as `main-brain`. Editors ask for the role; [`config/roles.tsv`](config/roles.tsv) says which model fills it. A *brain* is a role running on hardware you own |
 | host | The Mac that runs oMLX and serves a brain |
@@ -245,7 +245,7 @@ model.
 
   | RAM (usable) | Resident | Swap | State |
   |---|---|---|---|
-  | 64 GB (56) | `main-brain` 256K × 3 | `coding-brain` 96K × 1; `deep-brain` 64K | **tested**: reference host (ADR 0048) |
+  | 64 GB (56) | `main-brain` 256K × 3 | `coding-brain` 96K × 1; `deep-brain` 96K | **tested**: reference host (ADR 0048) |
   | 48 GB (40) | `main-brain` 256K × 3 | `deep-brain` 64K | **tested** on short turns; not yet benched on 48 GB hardware. No `coding-brain` (40 GB ceiling) |
   | 32 GB (24) | ~26B MoE, ~4B active, 1 slot | dense 27B, swaps in | candidate, not tested |
   | 24 GB (16) | dense ~12B, 1 slot | none | candidate, not tested |
@@ -568,7 +568,7 @@ code search stays off, and agent requests are capped:
         "vision": false,
         "thinking": true,
         "streaming": true,
-        "maxInputTokens": 90000,
+        "maxInputTokens": 81920,
         "maxOutputTokens": 16384
       }
     ]
@@ -620,7 +620,7 @@ selection: `main-brain`.
 |---|---|---|
 | `main-brain` | `262144` | Default. Resident on every host; always up after boot |
 | `coding-brain` | `98304` | 64 GB host only. After `scripts/demand-load.sh coding-brain up` on the host |
-| `deep-brain` | `65536` | After `scripts/demand-load.sh deep-brain up` on the host |
+| `deep-brain` | `65536` | After `scripts/demand-load.sh deep-brain up` on the host. 65536 fits every tier; a 64 GB host serves 98304 (ADR 0053) |
 
 Cline only **selects** a role. It does not load or unload weights. On the
 host, `demand-load.sh <role> up` / `down` (or `coding-brain` / `ask-deep`)
@@ -688,7 +688,7 @@ writer uses today:
         },
         "deep-brain": {
           "name": "deep-brain",
-          "limit": { "context": 65536, "output": 16384 }
+          "limit": { "context": 65536, "output": 16384 }  // 98304 on a 64 GB host (ADR 0053)
         }
       }
     }

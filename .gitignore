@@ -21,5 +21,3 @@ __pycache__/
 .aider*
 .claude/settings.local.json
 .zed/
-
-.aider*

@@ -30,7 +30,8 @@ the port empty. Cloud (Gemini) is reached by each tool with its own key.
 Read `docs/ROUTING.md` before suggesting any routing change.
 
 **Serving:** login boot starts oMLX (ADR 0026, 0028) with the resident role —
-`main-brain` on every tier (ADR 0048). On 64 GB, `coding-brain` /
+`main-brain` on every tier (ADR 0048), unless the host pins another with
+`HEARTH_RESIDENT_OVERRIDE` in its env file (ADR 0054; preflight warns). On 64 GB, `coding-brain` /
 `demand-load.sh coding-brain up` swaps `main-brain` out and `down` restores
 it; `ask-deep` evicts the current agent, loads `deep-brain`, and restores the
 prior agent on the way out (ADR 0031, 0033, 0047). Swap roles are
@@ -104,7 +105,7 @@ Any doc or script describing `:4000`, `:11434`, LiteLLM, virtual keys or Postgre
    0048); on 64 GB, `coding-brain` is demand-load swap (98304 × 1, ~52 GB
    peak, ADR 0047). The 48 GB row is not yet benched on 48 GB hardware.
    Three ~30K-token prompts match the old 128K-cap c3. One 200k prompt peaked
-   at 40.0 GB (2026-11-10). `deep-brain` stays at 65536 and swaps the current
+   at 40.0 GB (2026-11-10). `deep-brain` is 98304 on 64 GB (ADR 0053) and 65536 on 48 GB; it swaps the current
    agent out (ADR 0033, 0047). `coding-brain` never shares RAM with
    `main-brain` or `deep-brain`. `edit-brain` (~1.4 GB) is laptop-only after
    the host paired gate failed (edit p95 5747 ms beside c3). Say when a
@@ -157,6 +158,11 @@ docs/
   THREAT-MODEL.md    prompt injection threat model
   CLAUDE-PROJECT.md  the claude.ai Project spec
   PLAN.md            gateway-era build status (historical)
+  COMPARISON.md      Hearth vs other private-AI setups
+  DISTRIBUTED.md     draft plan: Hearth across hosts
+  MLX-BENCH.md       stage-1 MLX bench (historical)
+  MOBILE.md          phone access (deferred)
+  HANDOFF.md, REVIEW-HANDOFF.md, SUMMARY-EMAIL.md  hand-off notes (historical)
   decisions/         ADRs
 config/roles.tsv     role → model key, context, slots (names models)
 pins/digests.tsv     weight hashes, written by scripts/pin-digests.sh

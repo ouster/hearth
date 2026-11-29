@@ -194,7 +194,7 @@ repo it was invited into. Commit first; `git diff` before accepting.
 | Symptom | Check | Fix |
 |---|---|---|
 | Every client 401s | `curl` with the host token | token wrong or missing in `~/.config/hearth/env`; Zed keeps its own copy in the keychain |
-| Wrong model answers | `scripts/healthcheck.sh` | An unknown model name can be answered by the loaded role. Check the client's model id is a role |
+| Wrong model answers | `scripts/healthcheck.sh` | An unknown model name gets 404. A role that is not loaded can be answered by the one that is. Check the client's model id is a role, and `scripts/demand-load.sh status` |
 | Slow under load | `concurrency-bench.sh` at the failing settings | prefill is serialised; see `docs/ARCHITECTURE.md` |
 | Zed agent stalls | `ai-log`, `scripts/status.sh`, bench | capture them **before** changing anything |
 | Server LAN-visible or CORS on | `ai-status`, `ai-health` | `scripts/boot.sh` restarts it on 127.0.0.1 without CORS |

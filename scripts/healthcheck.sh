@@ -120,7 +120,11 @@ EOF
   fi
   # Calling an unloaded demand role would be answered by the resident (JIT off).
   for r in $(hearth_demand_roles); do
-    echo "        ${r}: loaded on demand (scripts/demand-load.sh ${r} up) — not called here"
+    if [ "$r" = "main-brain" ] && [ -n "${HEARTH_RESIDENT_OVERRIDE:-}" ]; then
+      echo "        main-brain: swapped out by HEARTH_RESIDENT_OVERRIDE=${HEARTH_RESIDENT_OVERRIDE} (ADR 0054) — clients that default to main-brain are not served by it — not called here"
+    else
+      echo "        ${r}: loaded on demand (scripts/demand-load.sh ${r} up) — not called here"
+    fi
   done
 else
   er "skipped: server not answering"

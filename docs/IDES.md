@@ -416,7 +416,7 @@ Cline the task should stop, and a line should appear in the log.
    Chat Completions. URL `http://127.0.0.1:1234/v1`, model id
    `main-brain`, tool calling on, max input tokens 245760 (262144 minus
    output budget; see `roles.tsv`). On a 64 GB host, optionally add
-   `coding-brain` at ~90000 for after demand-load. Set the key in Manage Language Models → `hearth`.
+   `coding-brain` at max input 81920 (98304 minus the 16384 output budget) for after demand-load. Set the key in Manage Language Models → `hearth`.
    VS Code keeps it in its secret store and writes a `${input:…}` reference
    into `chatLanguageModels.json`. A hand-typed placeholder has no secret
    behind it ("API key required", 1.144). The README has both files'
@@ -465,7 +465,7 @@ README → *Cline* has the field table. Extra detail here:
    OpenAI Compatible → fill README → *Cline* (field + models tables).
    Later: Settings → Provider → BYOK → Add Provider. ID `hearth`, Base URL
    `http://127.0.0.1:1234/v1`, Model Source URL empty. Add models
-   `main-brain` (262144), `deep-brain` (65536), and on a 64 GB host
+   `main-brain` (262144), `deep-brain` (65536 fits every tier; 98304 on a 64 GB host), and on a 64 GB host
    `coding-brain` (98304); default `main-brain`.
    `hearth-remote` on a dual machine is the tunnel,
    `http://127.0.0.1:1235/v1`.

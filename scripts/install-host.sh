@@ -294,12 +294,17 @@ elif [ "$CHECK" -eq 1 ]; then
     ok "local search tool will be off until Podman or Docker is running"
   fi
 else
-  mkdir -p "${HOME}/.config/kilo" || todo "Kilo search: could not create ~/.config/kilo"
+  # Write Kilo's config only where Kilo is installed or already configured.
+  kilo_wanted=0
+  if [ -d "${HOME}/.config/kilo" ] || command -v kilo >/dev/null 2>&1; then
+    kilo_wanted=1
+    mkdir -p "${HOME}/.config/kilo" || todo "Kilo search: could not create ~/.config/kilo"
+  fi
   [ -n "$NODE_BIN" ] || NODE_BIN=/opt/homebrew/bin/node
-  if python3 - "$TOOL_ON" "$kilo_cfg" "$cline_cfg" "$opencode_cfg" "$goose_cfg" "$vscode_user" "$vscode_copilot" "$NODE_BIN" "$kilo_script" <<'PY'
+  if /usr/bin/python3 -I - "$TOOL_ON" "$kilo_cfg" "$cline_cfg" "$opencode_cfg" "$goose_cfg" "$vscode_user" "$vscode_copilot" "$NODE_BIN" "$kilo_script" "$kilo_wanted" <<'PY'
 import json, os, sys
 enabled = sys.argv[1] == "1"
-kilo, cline, opencode, goose, vscode_user, vscode_copilot, node, script = sys.argv[2:]
+kilo, cline, opencode, goose, vscode_user, vscode_copilot, node, script, kilo_wanted = sys.argv[2:]
 
 def load(path):
     with open(path) as f:
@@ -314,25 +319,26 @@ def save(path, data):
     os.replace(tmp, path)
     os.chmod(path, 0o600)
 
-if os.path.exists(kilo):
-    try:
-        data = load(kilo)
-    except Exception:
+if os.path.exists(kilo) or kilo_wanted == "1":
+    if os.path.exists(kilo):
+        try:
+            data = load(kilo)
+        except Exception:
+            sys.exit(3)
+    else:
+        data = {}
+    if not isinstance(data, dict):
         sys.exit(3)
-else:
-    data = {}
-if not isinstance(data, dict):
-    sys.exit(3)
-mcp = data.get("mcp")
-if not isinstance(mcp, dict):
-    mcp = {}
-mcp["searxng"] = {
-    "type": "local",
-    "command": [node, script],
-    "enabled": enabled,
-}
-data["mcp"] = mcp
-save(kilo, data)
+    mcp = data.get("mcp")
+    if not isinstance(mcp, dict):
+        mcp = {}
+    mcp["searxng"] = {
+        "type": "local",
+        "command": [node, script],
+        "enabled": enabled,
+    }
+    data["mcp"] = mcp
+    save(kilo, data)
 
 def patch_json(path, apply):
     if not os.path.isfile(path):
