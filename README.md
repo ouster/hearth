@@ -982,7 +982,7 @@ Project showcase from this repo. Each links to a live repository:
 
 | Project | Hardware | Model | Agent Client | Date |
 |---|---|---|---|---|
-| [recipe-app](https://github.com/ouster/recipe-app) | MacBook Pro, M5 Pro, 48 GB | `main-brain` — Qwen3.6-35B-A3B OptiQ 4-bit (v3.5 MoE, ~3B active) | Cline | 2026-11-29 · ~45 min |
+| [recipe-app](https://github.com/ouster/recipe-app) | MacBook Pro, M5 Pro, 48 GB | `main-brain` — Qwen3.6-35B-A3B OptiQ 4-bit (v3.5 MoE, ~3B active) | Cline | 2026-11-29 · ~60 min (from first prompt to final push) |
 
 **recipe-app** was scaffolded and iteratively built in a single Cline session on this 48 GB MacBook Pro M5 running Hearth's `main-brain` role via oMLX on `127.0.0.1:1234`. The model is [Qwen3.6-35B-A3B OptiQ 4-bit](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-OptiQ-4bit) — a Mixture-of-Experts architecture with ~35B total parameters but only ~3B active per token, with a vision tower embedded in the weights. No cloud model was used; all inference ran on local Apple Silicon hardware.
 
