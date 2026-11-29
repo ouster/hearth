@@ -54,7 +54,11 @@ starts oMLX only when nothing above needs them. The detail per step:
 6. `scripts/install-autostart.sh --apply`, then `--check`.
 7. Shell aliases: `echo "source $PWD/scripts/aliases.zsh" >> ~/.zshrc`,
    if it is not there already.
-8. Pins: `scripts/pin-digests.sh --check`. Re-record pins only after a
+8. Search and loop guard: `install-host.sh` starts the SearXNG container
+   when Podman or Docker is installed, and runs
+   `scripts/install-loop-guard.sh`. Its `--check` reports both and starts
+   nothing.
+9. Pins: `scripts/pin-digests.sh --check`. Re-record pins only after a
    re-bench (rule 6), and never just to make a check pass.
 
 ## 2. Prove it

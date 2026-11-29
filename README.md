@@ -76,12 +76,11 @@ The revision pins the files. If the short revision is refused, use the full comm
 ```bash
 scripts/install-host.sh --check
 scripts/install-host.sh
-scripts/install-loop-guard.sh
 ```
 
 `install-host` starts oMLX with `main-brain`. It starts oMLX at login. It adds the `ask` commands to your shell. It prints one command you run yourself: `scripts/iogpu-wired.sh`. That command asks for your password so the GPU can use more memory.
 
-`install-loop-guard` writes the guard for Cline, VS Code, OpenCode, and Kilo. Restart those apps after it runs.
+It also starts the SearXNG container when Podman or Docker is installed (step 6), and installs the loop guard for Cline, VS Code, OpenCode, and Kilo. Restart those apps after it runs. `--check` reports and changes nothing. A laptop that does not run `install-host` runs `scripts/install-loop-guard.sh` on its own.
 
 If the installer stops and asks for a host token, do the token step below. Then run `scripts/install-host.sh` again.
 

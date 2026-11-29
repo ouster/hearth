@@ -182,7 +182,15 @@ if ! command -v podman >/dev/null 2>&1 && ! command -v docker >/dev/null 2>&1; t
   fi
 fi
 SEARCH_ON=0
-if command -v podman >/dev/null 2>&1; then
+# --check changes nothing: it reports whether an engine answers now, and
+# never creates or starts a Podman machine or Docker Desktop.
+if [ "$CHECK" -eq 1 ]; then
+  if command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
+    SEARCH_ON=1
+  elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    SEARCH_ON=1
+  fi
+elif command -v podman >/dev/null 2>&1; then
   if ! podman machine list --format '{{.Name}}' 2>/dev/null | grep -q .; then
     echo "        creating a Podman machine"
     podman machine init >/dev/null 2>&1 || true
@@ -199,7 +207,7 @@ if command -v podman >/dev/null 2>&1; then
     SEARCH_ON=1
   fi
 fi
-if [ "$SEARCH_ON" -eq 0 ] && command -v docker >/dev/null 2>&1; then
+if [ "$CHECK" -eq 0 ] && [ "$SEARCH_ON" -eq 0 ] && command -v docker >/dev/null 2>&1; then
   if ! docker info >/dev/null 2>&1; then
     echo "        starting Docker Desktop"
     open -a Docker >/dev/null 2>&1 || true
@@ -230,9 +238,14 @@ elif [ "$CHECK" -eq 1 ]; then
     todo "search: scripts/searxng.sh up"
   fi
 else
-  "${ROOT}/scripts/searxng.sh" up >/dev/null \
-    && ok "SearXNG on 127.0.0.1:8888" \
-    || todo "search: scripts/searxng.sh up failed"
+  if up_out=$("${ROOT}/scripts/searxng.sh" up 2>&1) \
+     && curl -s -m 5 -o /dev/null "http://127.0.0.1:8888/"; then
+    ok "SearXNG container answering on 127.0.0.1:8888"
+  else
+    printf '%s\n' "$up_out" | tail -5 | sed 's/^/        /'
+    todo "search: SearXNG did not come up on 127.0.0.1:8888 — scripts/searxng.sh up"
+    SEARCH_ON=0
+  fi
 fi
 
 # The wrapper refuses to start until this pin exists. A laptop that only
@@ -461,18 +474,33 @@ PY
   fi
 fi
 
-# 9. GPU wired limit (sudo — printed, never run).
+# 9. Loop guard for Cline, VS Code, OpenCode and Kilo in every repo
+#    (ADR 0036, 0043). Never overwrites a file it did not write.
+if [ "$CHECK" -eq 1 ]; then
+  "${ROOT}/scripts/install-loop-guard.sh" --check >/dev/null 2>&1 \
+    && ok "loop guard installed" || todo "loop guard not installed or stale — scripts/install-loop-guard.sh"
+else
+  lg_out=$("${ROOT}/scripts/install-loop-guard.sh" 2>&1); lg_rc=$?
+  case "$lg_rc" in
+    0) ok "loop guard installed for Cline, VS Code, OpenCode and Kilo. Restart those apps" ;;
+    2) todo "loop guard could not run: $(printf '%s' "$lg_out" | tail -1)" ;;
+    *) printf '%s\n' "$lg_out" | tail -5 | sed 's/^/        /'
+       todo "loop guard: scripts/install-loop-guard.sh refused a file it did not write" ;;
+  esac
+fi
+
+# 10. GPU wired limit (sudo — printed, never run).
 want=$(( $(hearth_gpu_ceiling_gb) * 1024 ))
 have=$(sysctl -n iogpu.wired_limit_mb 2>/dev/null || echo 0)
 [ "$have" = "$want" ] && ok "iogpu.wired_limit_mb ${have}" \
   || todo "iogpu.wired_limit_mb ${have}, want ${want}: run scripts/iogpu-wired.sh (asks for your password)"
 
-# 10. Pins (D4). Re-record only after a re-bench (rule 6).
+# 11. Pins (D4). Re-record only after a re-bench (rule 6).
 [ "$missing" -eq 0 ] && { "${ROOT}/scripts/pin-digests.sh" --check >/dev/null 2>&1 \
   && ok "weights match pins/digests.tsv" \
   || todo "weights differ from pins/digests.tsv — scripts/pin-digests.sh --check; re-record only after a re-bench (rule 6)"; }
 
-# 11. Proof.
+# 12. Proof.
 if [ "$rc" -eq 0 ]; then
   "${ROOT}/scripts/preflight.sh" >/dev/null 2>&1 && ok "preflight passes" || todo "preflight: run scripts/preflight.sh and fix each FAIL"
   "${ROOT}/scripts/healthcheck.sh" >/dev/null 2>&1 && ok "healthcheck passes" || todo "healthcheck: run scripts/healthcheck.sh"
