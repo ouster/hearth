@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/hearth-logo.svg" alt="Hearth: local inference. A man in a wingback chair works on a laptop by a fire, a black labrador asleep at his feet." width="360">
+</p>
+
 # Hearth
 
 Hearth runs a coding model on a Mac you own. Your editor talks to it at `127.0.0.1:1234`. The model stays on that Mac.
