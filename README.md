@@ -983,17 +983,19 @@ bench/results/          every bench run, committed
 
 Project showcase from this repo. Each links to a live repository:
 
-- **[recipe-app](https://github.com/ouster/recipe-app)** — Full-stack recipe app built with Next.js 16, Tailwind CSS, shadcn/ui, and Supabase. 8 curated recipes across 6 cuisines, search/filter, favorites, and a database schema with RLS policies. See [Appendix](#appendix) for the model and client that generated it.
+- **[recipe-app](https://github.com/ouster/recipe-app)** — Next.js 16 UI prototype (Tailwind, shadcn/ui): browse eight mocked recipes, search/filter, detail pages, plus a create form and favorites that are demo-only for now. A Supabase schema with RLS sits in the repo as a sketch, not wired through. See [Appendix](#appendix) for the role and client that built it.
 
 ## Appendix
 
-### HW / Model / Client used for example projects
+### HW / role / client used for example projects
 
-| Project | Hardware | Model | Agent Client | Date |
+Weights for each role are in [`docs/MODELS.md`](docs/MODELS.md). This table names roles only.
+
+| Project | Hardware | Role | Agent client | Date |
 |---|---|---|---|---|
-| [recipe-app](https://github.com/ouster/recipe-app) | MacBook Pro, M5 Pro, 48 GB | `main-brain` — Qwen3.6-35B-A3B OptiQ 4-bit (v3.5 MoE, ~3B active) | Cline | 2026-11-29 · ~20 min · ~160k tok context |
+| [recipe-app](https://github.com/ouster/recipe-app) | MacBook Pro, M5 Pro, 48 GB | `main-brain` (48 GB resident) | Cline | 2026-11-29 · ~20 min · ~160k tok context |
 
-**recipe-app** was scaffolded and iteratively built in a single Cline session on this 48 GB MacBook Pro M5 running Hearth's `main-brain` role via oMLX on `127.0.0.1:1234`. The model is [Qwen3.6-35B-A3B OptiQ 4-bit](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-OptiQ-4bit) — a Mixture-of-Experts architecture with ~35B total parameters but only ~3B active per token, with a vision tower embedded in the weights. No cloud model was used; all inference ran on local Apple Silicon hardware.
+**recipe-app** was scaffolded and iterated in one Cline session on that Mac, talking to local oMLX at `127.0.0.1:1234` as `main-brain`. No cloud model was used. The app is a mocked-data demo shell, not a live backend.
 
 ## License
 
