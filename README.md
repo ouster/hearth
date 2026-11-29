@@ -1,20 +1,164 @@
 # Hearth
 
-Hearth runs an AI coding assistant on a Mac you own. Your editors (VS Code,
-Cline, JetBrains IDEs, Zed) and the terminal talk to it the same way they
-would talk to a cloud AI service, but the model runs on your own hardware,
-so your code never leaves it. It keeps working when cloud vendors get
-expensive, overloaded or go down.
+Hearth runs a coding model on a Mac you own. Your editor talks to it at `127.0.0.1:1234`. The model stays on that Mac.
 
-New here? Read *Words used here*, check *Before you start*, then follow
-*Quick start*. What was tried before is in [`docs/HISTORY.md`](docs/HISTORY.md).
+Follow Quick start in order. The sections after it are reference. What was tried before is in [`docs/HISTORY.md`](docs/HISTORY.md).
+
+## Quick start
+
+This path is one Mac, local oMLX, and the default role for your RAM. Each script is safe to re-run. A script tells you what is left. A script never reads your token.
+
+### 1. Download
+
+Clone this repo. You need read access to it on GitHub. Open a terminal in the checkout.
+
+```bash
+git clone git@github.com:ouster/hearth.git ~/hearth
+cd ~/hearth
+```
+
+---
+
+### 2. oMLX
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jundot/omlx/main/docs/images/icon-rounded-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/jundot/omlx/main/docs/images/icon-rounded-light.svg">
+  <img alt="oMLX" height="28" src="https://raw.githubusercontent.com/jundot/omlx/main/docs/images/icon-rounded-light.svg">
+</picture>
+
+Download the DMG from the [oMLX releases](https://github.com/jundot/omlx/releases). Drag the app to Applications. Open it once. That creates `~/.omlx/`.
+
+Other install paths are in [Install oMLX](#install-omlx).
+
+---
+
+### 3. Default model for your RAM
+
+Use the **Live** rows in [`docs/MODELS.md`](docs/MODELS.md). Match the row to your RAM. Download that default. Do not pick a weight from memory.
+
+| RAM | Download this | Optional, same file |
+|---|---|---|
+| 64 GB | `main-brain` | `coding-brain`, `deep-brain` |
+| 48 GB | `main-brain` | `deep-brain`. No `coding-brain` on this tier |
+| Under 48 GB | nothing yet | `scripts/install-host.sh` prints a candidate and stops. That line is not a role |
+
+`main-brain` is the one that stays loaded. The other two are optional.
+
+Newer weights are under **Candidates by RAM** in the same file. Try one in the oMLX app if you want. It is not a Hearth role until a bench on your Mac says it wins.
+
+You need Apple Silicon. A tested host has 48 GB or more. Free disk space is the **Size** column in that Live table.
+
+---
+
+### 4. Hugging Face
+
+<img alt="Hugging Face" height="28" src="https://cdn.simpleicons.org/huggingface" />
+
+Install the Hugging Face CLI.
+
+```bash
+brew install huggingface-cli
+```
+
+In the Live table, copy the **Source** repo and the revision for your role.
+
+```bash
+hf download <source> --revision <revision> --local-dir ~/.hearth/models/<source>
+```
+
+The revision pins the files. If the short revision is refused, use the full commit hash from the model page.
+
+---
+
+### 5. Install the host and the loop guard
+
+```bash
+scripts/install-host.sh --check
+scripts/install-host.sh
+scripts/install-loop-guard.sh
+```
+
+`install-host` starts oMLX with `main-brain`. It starts oMLX at login. It adds the `ask` commands to your shell. It prints one command you run yourself: `scripts/iogpu-wired.sh`. That command asks for your password so the GPU can use more memory.
+
+`install-loop-guard` writes the guard for Cline, VS Code, OpenCode, and Kilo. Restart those apps after it runs.
+
+If the installer stops and asks for a host token, do the next step. Then run `scripts/install-host.sh` again.
+
+---
+
+### 6. `main-brain`, `coding-brain`, `deep-brain`
+
+| Role | Use it for | When it is loaded |
+|---|---|---|
+| `main-brain` | Everyday agent work. Three requests at once. 256K of context | Always, after boot |
+| `coding-brain` | One coding session on a 64 GB Mac. 96K of context | You swap it in. It unloads `main-brain` |
+| `deep-brain` | One hard question. Slower | You swap it in. It unloads the current agent. The previous agent comes back when you finish |
+
+Editors call the role name. They do not load the weights. On the host, `scripts/demand-load.sh <role> up` loads a swap role. `down` restores `main-brain`.
+
+---
+
+### 7. Token. OpenSSL is optional
+
+Local oMLX does not need TLS. You do not install OpenSSL for it. Traffic stays on `127.0.0.1`.
+
+oMLX still checks a token on every request, including local ones. Store one or the installer cannot finish.
+
+If the oMLX app already shows an API key, paste that key. Skip the command below.
+
+Use the command only when you have no key yet. macOS already includes `openssl`. You do not install a package.
+
+```bash
+openssl rand -hex 32 | pbcopy
+mkdir -p ~/.config/hearth && umask 077 && printf 'OMLX_HOST_TOKEN=%s\n' "$(pbpaste)" >> ~/.config/hearth/env && chmod 600 ~/.config/hearth/env && pbcopy </dev/null
+```
+
+Each editor can get its own token later. See [Editors](#editors).
+
+---
+
+### 8. Try it, then pick a client
+
+Open a new terminal. Run `ask`. You are talking to `main-brain`.
+
+For an editor, start with **Cline** or **Kilo**. Both can run the loop guard. Zed cannot.
+
+<p>
+<a href="#editors"><img alt="Cline" height="28" src="https://cdn.simpleicons.org/cline" /></a>
+&nbsp; <a href="#editors">Cline</a>
+&nbsp;&nbsp;
+<a href="#editors"><img alt="Kilo" height="28" src="https://github.com/Kilo-Org.png?size=64" /></a>
+&nbsp; <a href="#editors">Kilo</a>
+&nbsp;&nbsp;
+<a href="#editors"><img alt="VS Code" height="28" src="https://raw.githubusercontent.com/microsoft/vscode/main/resources/linux/code.png" /></a>
+&nbsp; <a href="#editors">VS Code</a>
+&nbsp;&nbsp;
+<a href="#editors"><img alt="OpenCode" height="28" src="https://cdn.simpleicons.org/opencode" /></a>
+&nbsp; <a href="#editors">OpenCode</a>
+&nbsp;&nbsp;
+<a href="#editors"><img alt="JetBrains" height="28" src="https://cdn.simpleicons.org/jetbrains" /></a>
+&nbsp; <a href="#editors">JetBrains</a>
+&nbsp;&nbsp;
+<a href="#editors"><img alt="Zed" height="28" src="https://cdn.simpleicons.org/zedindustries" /></a>
+&nbsp; <a href="#editors">Zed</a>
+&nbsp;&nbsp;
+<a href="#editors"><img alt="aider" height="28" src="https://github.com/Aider-AI.png?size=64" /></a>
+&nbsp; <a href="#editors">aider</a>
+</p>
+
+Setup for each one is in [Editors](#editors).
+
+## Appendix
+
+Reference. The quick start above is the path for a new host. A laptop that only uses another Mac starts at [Laptops](#laptops).
 
 ## What you get
 
 - **A coding model on hardware you own.** `main-brain` stays loaded
-  (256K × 3) on every host and serves agents in VS Code, Cline, JetBrains
-  IDEs, Zed and aider (ADR 0048). On a 64 GB host, `coding-brain` (96K × 1)
-  can take its place for a session.
+  (256K × 3) on every host and serves agents in Cline, Kilo, VS Code,
+  OpenCode, JetBrains IDEs, Zed and aider (ADR 0048). On a 64 GB host,
+  `coding-brain` (96K × 1) can take its place for a session.
 - **A bigger model when you need one (optional).** `ask-deep` loads
   `deep-brain`, a slower, more careful model. It swaps the current agent out
   for the session and restores it afterwards. Skip it and everything else
@@ -49,7 +193,7 @@ New here? Read *Words used here*, check *Before you start*, then follow
 | tunnel | An SSH connection that makes the host's oMLX appear at `127.0.0.1` on the laptop, so it is never open on the network |
 | token | A password every request must carry. Each laptop and editor gets its own, so you can cancel one without touching the others |
 | RAM tier | Settings tested for one memory size. 8 GB is always held back for macOS and your apps |
-| context, 96K / 256K | How much text a role reads at once. `main-brain` is 256K (262,144); `coding-brain` is 96K; `deep-brain` stays at 64K |
+| context, 96K / 256K | How much text a role reads at once. `main-brain` is 256K. `coding-brain` is 96K. `deep-brain` is 96K on 64 GB and 64K on 48 GB |
 | slots | How many requests the model works on at the same time (3 under `main-brain`, 1 under `coding-brain`) |
 | aider | A terminal coding assistant. `ask`, `coding-brain` and `ask-deep` start it |
 | ADR | A short decision record in [`docs/decisions/`](docs/decisions/). "ADR 0040" is number 40 |
@@ -97,97 +241,6 @@ model.
 - **Software.** [Homebrew](https://brew.sh), git, `jq`, oMLX, and the
   Hugging Face CLI for downloads (*Quick start* installs the last two).
   [Podman](https://podman.io) only if you want SearXNG web search for Zed.
-
-## Quick start
-
-The default is one Mac running `main-brain`. `coding-brain` (64 GB only),
-`deep-brain` and a remote host are optional extras.
-Every Hearth script here is safe to re-run, says what is left to do, and
-never reads your token.
-
-### 1. Your own resident brain
-
-1. **Get the code.** Clone this repo (you need read access to it on
-   GitHub) and open a terminal in it:
-
-   ```bash
-   git clone git@github.com:ouster/hearth.git ~/hearth
-   ```
-
-   ```bash
-   cd ~/hearth
-   ```
-
-2. **Install oMLX.** The easiest way: download the DMG from
-   [oMLX releases](https://github.com/jundot/omlx/releases), drag it to
-   Applications and open it once. Other ways: *Install oMLX*, below.
-
-3. **Download the weights.** Install the Hugging Face CLI:
-
-   ```bash
-   brew install huggingface-cli
-   ```
-
-   In [`docs/MODELS.md`](docs/MODELS.md) → *Live*, find the `main-brain`
-   row. Its *Source* column gives a repo and a revision. Download it into a
-   folder with the same name as the repo:
-
-   ```bash
-   hf download <source> --revision <revision> --local-dir ~/.hearth/models/<source>
-   ```
-
-   The revision pins the exact files, so Hearth can tell later if they
-   change (rule 6). If the short revision is refused, use the full commit
-   hash from the model page's history.
-
-4. **Make the token.** This creates a random password and stores it
-   without showing it on screen:
-
-   ```bash
-   openssl rand -hex 32 | pbcopy
-   ```
-
-   ```bash
-   mkdir -p ~/.config/hearth && umask 077 && printf 'OMLX_HOST_TOKEN=%s\n' "$(pbpaste)" >> ~/.config/hearth/env && chmod 600 ~/.config/hearth/env && pbcopy </dev/null
-   ```
-
-   Editors and laptops get their own tokens later (*Editors*, *Laptops*).
-
-5. **Run the installer.** First see what is missing, then let it set
-   things up:
-
-   ```bash
-   scripts/install-host.sh --check
-   ```
-
-   ```bash
-   scripts/install-host.sh
-   ```
-
-   It checks the steps above, starts oMLX with `main-brain`, sets it to
-   start at login, and adds the `ask` commands to your shell. It prints one
-   step for you to run yourself (`scripts/iogpu-wired.sh`, which asks for
-   your password to let the GPU use more memory).
-
-6. **Try it.** Open a new terminal window and run `ask`. You are talking to
-   `main-brain` in aider. Then connect an editor (*Editors*).
-
-### 2. Optional: `deep-brain`
-
-On 48 GB and up, download the `deep-brain` row from `docs/MODELS.md` the
-same way as step 3, then use `ask-deep`. It swaps `main-brain` out for the
-session, so editors and laptops wait until you exit. Without the weights,
-`ask-deep` cannot start and nothing else changes.
-
-### 3. Optional: a remote host
-
-| This machine is | Run |
-|---|---|
-| a **client** only (no brain of its own; tunnel on `127.0.0.1:1234`) | `client/install-client.sh --host you@studio.local` |
-| **both** (its own brain, plus a bigger host on `127.0.0.1:1235`) | `client/install-client.sh --dual`, then section 1 |
-
-The client side, keys and tokens: *Laptops* and [`docs/LAPTOP.md`](docs/LAPTOP.md).
-What happens at each step, and how to fix things: [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 
 ## Community benches
 
@@ -367,17 +420,32 @@ aider and `ask-*` are in [`docs/IDES.md`](docs/IDES.md).
 
 ## Editors
 
-Every editor defaults to the role `main-brain` at
-`http://127.0.0.1:1234/v1` (ADR 0048): directly on the host, through
-`ai-tunnel` on a laptop. `coding-brain` (64 GB host) and `deep-brain` are
-swap roles: pick one only after `scripts/demand-load.sh <role> up` on the
-host, and switch back to `main-brain` after `down`. Authenticate with a token:
-your laptop's token, or a per-editor token you can revoke on its own
-(`scripts/omlx.sh sub-key add <editor>-<machine>` on the host; names are
-letters, digits, `-` and `_`). **No editor gets a cloud provider on the
-host** (rule 3). On a dual machine (ADR 0040), add a second provider,
-`hearth-remote`, at `http://127.0.0.1:1235/v1` for the bigger host. Full
-detail: [`docs/IDES.md`](docs/IDES.md).
+Start with **Cline** or **Kilo**. Both can run the loop guard. Zed cannot. VS Code and OpenCode can. They take more settings. JetBrains AI Assistant has no hook. Use Cline inside a JetBrains IDE when you want the guard there. aider is the terminal path (`ask`).
+
+<p>
+<a href="#cline-desktop-vs-code-jetbrains-cli--trial-adr-0036"><img alt="Cline" height="48" src="https://cdn.simpleicons.org/cline" /></a>
+&nbsp; <a href="#cline-desktop-vs-code-jetbrains-cli--trial-adr-0036">Cline</a>
+&nbsp;&nbsp;
+<a href="#kilo"><img alt="Kilo" height="48" src="https://github.com/Kilo-Org.png?size=128" /></a>
+&nbsp; <a href="#kilo">Kilo</a>
+&nbsp;&nbsp;
+<a href="#vs-code-1122-trial-adr-0036"><img alt="VS Code" height="48" src="https://raw.githubusercontent.com/microsoft/vscode/main/resources/linux/code.png" /></a>
+&nbsp; <a href="#vs-code-1122-trial-adr-0036">VS Code</a>
+&nbsp;&nbsp;
+<a href="#opencode-trial-adr-0043"><img alt="OpenCode" height="48" src="https://cdn.simpleicons.org/opencode" /></a>
+&nbsp; <a href="#opencode-trial-adr-0043">OpenCode</a>
+&nbsp;&nbsp;
+<a href="#jetbrains-ides-ai-assistant"><img alt="JetBrains" height="48" src="https://cdn.simpleicons.org/jetbrains" /></a>
+&nbsp; <a href="#jetbrains-ides-ai-assistant">JetBrains</a>
+&nbsp;&nbsp;
+<a href="#zed"><img alt="Zed" height="48" src="https://cdn.simpleicons.org/zedindustries" /></a>
+&nbsp; <a href="#zed">Zed</a>
+&nbsp;&nbsp;
+<a href="#usage"><img alt="aider" height="48" src="https://github.com/Aider-AI.png?size=128" /></a>
+&nbsp; <a href="#usage">aider</a>
+</p>
+
+Every editor defaults to the role `main-brain` at `http://127.0.0.1:1234/v1` (ADR 0048). On the host that address is local. On a laptop it is the tunnel. `coding-brain` (64 GB host) and `deep-brain` are swap roles. Pick one only after `scripts/demand-load.sh <role> up` on the host. Switch back to `main-brain` after `down`. Authenticate with a token. Use your laptop token, or a per-editor token you can revoke on its own (`scripts/omlx.sh sub-key add <editor>-<machine>` on the host). Names are letters, digits, `-` and `_`. No editor gets a cloud provider on the host (rule 3). On a dual machine (ADR 0040), add a second provider, `hearth-remote`, at `http://127.0.0.1:1235/v1`. Full detail is in [`docs/IDES.md`](docs/IDES.md).
 
 **Loops.** `scripts/loop-guard.sh` runs before every tool call in VS Code, Cline, OpenCode, and Kilo (ADR 0036, 0043). It refuses the third identical call in a row. It stops the run after 80 calls in one session. Run `scripts/install-loop-guard.sh` once per machine to cover every repo. This repo is wired already (`.github/hooks/`, `.clinerules/hooks/`, `.opencode/plugins/`, `.kilo/plugin/`). Refusals are logged to `~/Library/Logs/hearth-loop-guard.log`. Zed has no hooks. See below.
 
@@ -391,7 +459,7 @@ detail: [`docs/IDES.md`](docs/IDES.md).
 3. "Read `AGENTS.md` three times in a row with the read tool. Don't change
    anything." The third call is refused, and a line appears in the log.
 
-### VS Code (1.122+, trial, ADR 0036)
+### <img alt="" height="16" src="https://raw.githubusercontent.com/microsoft/vscode/main/resources/linux/code.png" /> VS Code (1.122+, trial, ADR 0036)
 
 Two files in `~/Library/Application Support/Code/User/`. Check both with
 `scripts/vscode-check.sh` (exit 0 = clean). `--show` prints the settings.
@@ -490,7 +558,7 @@ literal key sits in a file other users can read. Then, in Chat, pick
 `main-brain` and the **Local** session target. List `coding-brain` on a
 64 GB host only, and demand-load before picking it.
 
-### Cline (Desktop, VS Code, JetBrains, CLI — trial, ADR 0036)
+### <img alt="" height="16" src="https://cdn.simpleicons.org/cline" /> Cline (Desktop, VS Code, JetBrains, CLI — trial, ADR 0036)
 
 Cline's first screens push **Sign in** / Cline Pass. Skip them. Hearth is
 BYOK OpenAI Compatible only — Sign in, Cline Pass, and Usage-Billing send
@@ -548,7 +616,17 @@ PyCharm).
 Cline reads `AGENTS.md` and `.clinerules/`. Detail and SearXNG notes:
 `docs/IDES.md`.
 
-### OpenCode (trial, ADR 0043)
+### <img alt="" height="16" src="https://github.com/Kilo-Org.png?size=64" /> Kilo
+
+Use the same OpenAI Compatible fields as Cline. Provider id `hearth`. Base URL `http://127.0.0.1:1234/v1`. Model `main-brain`. Leave the model list fetch empty and add the roles by hand.
+
+Skip Kilo sign-in and the Kilo Gateway. A Gateway login can send a later call off this Mac. Log out of it, or pin the main model, the small model, and the subagent model to `main-brain`.
+
+On the host, `scripts/omlx.sh sub-key add kilo-<machine>`. On a laptop, start `ai-tunnel` first. Run `scripts/install-loop-guard.sh` once if you have not already. Restart Kilo. It loads `~/.config/kilo/plugin/hearth-loop-guard.js`. This repo also has `.kilo/plugin/hearth-loop-guard.js`. `KILO_PURE=1` skips that plugin.
+
+A live Kilo session has not been checked on this host. The three checks under **Check any client** still apply.
+
+### <img alt="" height="16" src="https://cdn.simpleicons.org/opencode" /> OpenCode (trial, ADR 0043)
 
 Agent harness (CLI / TUI / desktop) on `main-brain`. Install from
 [opencode.ai](https://opencode.ai), then on the host
@@ -602,7 +680,7 @@ Run `scripts/install-loop-guard.sh` once, then restart OpenCode so it loads
 T3 Code can drive OpenCode from a phone later; it does not support local
 models today, so that path is deferred (`docs/MOBILE.md`).
 
-### JetBrains IDEs (AI Assistant)
+### <img alt="" height="16" src="https://cdn.simpleicons.org/jetbrains" /> JetBrains IDEs (AI Assistant)
 
 1. Settings → Tools → AI Assistant → Providers & API keys → **OpenAI
    Compatible**. Base URL `http://127.0.0.1:1234/v1`, your key (kept in
@@ -615,7 +693,7 @@ models today, so that path is deferred (`docs/MOBILE.md`).
 
 AI Assistant has no hooks.
 
-### Cline in JetBrains
+### <img alt="" height="16" src="https://cdn.simpleicons.org/cline" /> Cline in JetBrains
 
 Cline is the option when you want the loop guard inside a JetBrains IDE.
 Install Marketplace plugin 28247, then View → Tool Windows → Cline. The
@@ -625,7 +703,7 @@ Run `scripts/install-loop-guard.sh` once. On 2026-11-08 the global hook
 stopped the third identical read in PyCharm. Cline's servers and Cline
 Pass are the same choice as elsewhere: available, and not private.
 
-### Zed
+### <img alt="" height="16" src="https://cdn.simpleicons.org/zedindustries" /> Zed
 
 `~/.config/zed/settings.json`, provider `hearth` (OpenAI-compatible) →
 `main-brain` in every default model slot. `scripts/zed-sync.sh` writes
@@ -823,8 +901,7 @@ The assistant does the plumbing (SSH key, `~/.ssh/config`, client script,
 shell rc) and the checks; you type the secrets and do the two host-side steps.
 Cursor can help with setup but **cannot use hearth as a model provider** — its
 servers make the model calls, so they would need the host exposed publicly.
-Use VS Code, Cline, a JetBrains IDE, Zed or aider for `main-brain` on the
-laptop (*Editors* above).
+Use Cline or Kilo for `main-brain` on the laptop (*Editors* above). VS Code, OpenCode, a JetBrains IDE, Zed, and aider also work. Cline and Kilo are the ones with the loop guard and the shortest setup.
 
 ### Changing this repo
 
