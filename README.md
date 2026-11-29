@@ -102,18 +102,7 @@ OpenCode can use SearXNG. So can Cline, Kilo, Goose, Zed, and VS Code. The model
 | Zed | Yes. The query goes to Zed | Yes, on the local search profile |
 | VS Code | Copilot search goes to GitHub | Yes. `scripts/install-host.sh` writes the tool |
 
-`scripts/install-host.sh` starts SearXNG when Podman or Docker is already running. If neither is running, it turns `searxng_web_search` off. Own search stays. Login boot does the same start. The query still leaves. Do not search from a thread that holds names, addresses, or documents.
-
-Podman:
-
-```bash
-brew install podman
-podman machine init
-podman machine start
-scripts/searxng.sh up
-```
-
-Docker: start Docker Desktop, then `scripts/searxng.sh up`.
+`scripts/install-host.sh` detects Podman and Docker. If neither is installed, it asks you to install Podman, Docker, or skip. If one is already installed, it does not ask. It then pulls the official image `docker.io/searxng/searxng:latest` and writes `settings.yml` in the container. There is no separate config file to install. If you skip, it turns `searxng_web_search` off. Own search stays. Login boot starts an engine that is already installed. The query still leaves. Do not search from a thread that holds names, addresses, or documents.
 
 ---
 

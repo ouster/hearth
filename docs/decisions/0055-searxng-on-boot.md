@@ -20,8 +20,13 @@ own search on as well.
   `scripts/install-host.sh` run `scripts/searxng.sh up`. Podman is preferred.
   That creates the container on `127.0.0.1:8888` if it is missing, then
   starts it.
-- Neither runtime is installed for you. The quick start says how. If
-  neither is running, local search stays off and is not a failed install.
+- If Podman or Docker is already installed, `scripts/install-host.sh`
+  does not ask again. If neither binary exists, a terminal run asks:
+  Podman, Docker, or skip. Skip is not a failed install. `--check` and a
+  non-interactive run do not install either.
+- `scripts/searxng.sh up` pulls the official image
+  `docker.io/searxng/searxng:latest` and writes `settings.yml` into the
+  container volume. There is no separate SearXNG config package.
 - `scripts/install-host.sh` sets `searxng` in `~/.config/kilo/kilo.json`
   to `enabled` true or false with that runtime. It writes the VS Code
   entry the same way (ADR 0056). It also flips an existing SearXNG entry

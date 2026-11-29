@@ -137,7 +137,7 @@ Web search through this machine's own SearXNG (ADR 0022, 0045). The tunnel does 
 Package `mcp-searxng` 2.9.0 (`ihor-sokoliuk/mcp-searxng`, MIT, npm with SLSA
 provenance, no install scripts), installed pinned with `npm install
 --ignore-scripts --save-exact` into `~/.local/share/hearth/mcp-searxng`, run by
-`/opt/homebrew/bin/node` (needs Node ≥ 22). Never `npx`: that would fetch
+Node 22 or newer. `scripts/install-host.sh` prefers `/opt/homebrew/bin/node`, then whatever `node` is on `PATH`. The wrapper runs the pin with that same Node. Never `npx`: that would fetch
 whatever is newest on every start. Its lockfile is monitored by Snyk
 (`scripts/snyk-monitor.sh`, project `hearth/mcp-searxng`).
 

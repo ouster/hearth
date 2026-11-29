@@ -142,16 +142,78 @@ if [ "$CHECK" -eq 1 ]; then
     && ok "autostart installed" || todo "autostart not installed"
 fi
 
-# 7. Local search is optional. Podman or Docker. If neither API answers,
-#    turn searxng_web_search off. Each client's own search stays (ADR 0055).
+# 7. Local search is optional. Podman or Docker. Ask only when neither
+#    binary is installed. A stopped Podman machine is started, the same as
+#    boot. searxng.sh up then pulls docker.io/searxng/searxng:latest and
+#    writes settings.yml. If neither API answers, turn searxng_web_search
+#    off. Each client's own search stays (ADR 0055).
+if ! command -v podman >/dev/null 2>&1 && ! command -v docker >/dev/null 2>&1; then
+  if [ "$CHECK" -eq 1 ] || [ ! -t 0 ]; then
+    echo "        Podman and Docker are not installed. Run this script in a terminal to choose one."
+  else
+    echo "Local search uses the official image docker.io/searxng/searxng:latest."
+    echo "It needs Podman or Docker. Neither is installed. Skip and clients keep their own search."
+    printf 'Install Podman, Docker, or skip? [p/d/s] '
+    read -r choice || choice=s
+    case "$choice" in
+      p|P)
+        if ! command -v brew >/dev/null 2>&1; then
+          todo "search: Homebrew is required to install Podman"
+        elif brew install podman; then
+          ok "Podman installed"
+        else
+          todo "search: brew install podman failed"
+        fi
+        ;;
+      d|D)
+        if ! command -v brew >/dev/null 2>&1; then
+          todo "search: Homebrew is required to install Docker"
+        elif brew install --cask docker; then
+          ok "Docker Desktop installed"
+          open -a Docker >/dev/null 2>&1 || true
+        else
+          todo "search: brew install --cask docker failed"
+        fi
+        ;;
+      *)
+        echo "        skipping local search"
+        ;;
+    esac
+  fi
+fi
 SEARCH_ON=0
-if command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
-  SEARCH_ON=1
-elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-  SEARCH_ON=1
+if command -v podman >/dev/null 2>&1; then
+  if ! podman machine list --format '{{.Name}}' 2>/dev/null | grep -q .; then
+    echo "        creating a Podman machine"
+    podman machine init >/dev/null 2>&1 || true
+  fi
+  if ! podman info >/dev/null 2>&1; then
+    echo "        starting Podman machine"
+    podman machine start >/dev/null 2>&1 || true
+    for _ in $(seq 1 30); do
+      podman info >/dev/null 2>&1 && break
+      sleep 1
+    done
+  fi
+  if podman info >/dev/null 2>&1; then
+    SEARCH_ON=1
+  fi
+fi
+if [ "$SEARCH_ON" -eq 0 ] && command -v docker >/dev/null 2>&1; then
+  if ! docker info >/dev/null 2>&1; then
+    echo "        starting Docker Desktop"
+    open -a Docker >/dev/null 2>&1 || true
+    for _ in $(seq 1 60); do
+      docker info >/dev/null 2>&1 && break
+      sleep 1
+    done
+  fi
+  if docker info >/dev/null 2>&1; then
+    SEARCH_ON=1
+  fi
 fi
 if [ "$SEARCH_ON" -eq 0 ]; then
-  ok "local search off (no running Podman or Docker). Client search is unchanged"
+  ok "local search off (no running Podman or Docker). searxng_web_search will be off"
 elif [ "$CHECK" -eq 1 ]; then
   c="hearth-searxng"
   running=0
@@ -171,6 +233,46 @@ else
   "${ROOT}/scripts/searxng.sh" up >/dev/null \
     && ok "SearXNG on 127.0.0.1:8888" \
     || todo "search: scripts/searxng.sh up failed"
+fi
+
+# The wrapper refuses to start until this pin exists. A laptop that only
+# ran this installer never had it (ADR 0045).
+TOOL_ON="$SEARCH_ON"
+NODE_BIN=""
+if [ -x /opt/homebrew/bin/node ]; then
+  NODE_BIN=/opt/homebrew/bin/node
+elif command -v node >/dev/null 2>&1; then
+  NODE_BIN="$(command -v node)"
+fi
+if [ "$TOOL_ON" -eq 1 ]; then
+  node_major=0
+  if [ -n "$NODE_BIN" ]; then
+    node_major="$("$NODE_BIN" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+  fi
+  if [ "${node_major:-0}" -lt 22 ]; then
+    todo "search: Node 22 or newer is required. Homebrew node is preferred"
+    TOOL_ON=0
+  fi
+fi
+PIN="${HOME}/.local/share/hearth/mcp-searxng"
+PIN_ENTRY="${PIN}/node_modules/mcp-searxng/dist/cli.js"
+if [ "$TOOL_ON" -eq 1 ] && [ ! -f "$PIN_ENTRY" ]; then
+  if [ "$CHECK" -eq 1 ]; then
+    todo "search: pinned mcp-searxng is missing. Re-run scripts/install-host.sh"
+    TOOL_ON=0
+  else
+    mkdir -p "$PIN" || todo "search: could not create ~/.local/share/hearth/mcp-searxng"
+    if [ "$rc" -eq 0 ] || [ -d "$PIN" ]; then
+      if npm install --ignore-scripts --save-exact --prefix "$PIN" mcp-searxng@2.9.0 >/dev/null; then
+        ok "pinned mcp-searxng 2.9.0"
+      else
+        todo "search: npm install of mcp-searxng@2.9.0 failed"
+        TOOL_ON=0
+      fi
+    fi
+  fi
+elif [ "$TOOL_ON" -eq 1 ]; then
+  ok "pinned mcp-searxng present"
 fi
 
 # 8. Advertise searxng_web_search only while a runtime is up. Plain JSON
@@ -193,7 +295,8 @@ elif [ "$CHECK" -eq 1 ]; then
   fi
 else
   mkdir -p "${HOME}/.config/kilo" || todo "Kilo search: could not create ~/.config/kilo"
-  if python3 - "$SEARCH_ON" "$kilo_cfg" "$cline_cfg" "$opencode_cfg" "$goose_cfg" "$vscode_user" "$vscode_copilot" "/opt/homebrew/bin/node" "$kilo_script" <<'PY'
+  [ -n "$NODE_BIN" ] || NODE_BIN=/opt/homebrew/bin/node
+  if python3 - "$TOOL_ON" "$kilo_cfg" "$cline_cfg" "$opencode_cfg" "$goose_cfg" "$vscode_user" "$vscode_copilot" "$NODE_BIN" "$kilo_script" <<'PY'
 import json, os, sys
 enabled = sys.argv[1] == "1"
 kilo, cline, opencode, goose, vscode_user, vscode_copilot, node, script = sys.argv[2:]

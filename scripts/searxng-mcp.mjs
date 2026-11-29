@@ -16,17 +16,26 @@ import { homedir } from "node:os";
 
 const ALLOWED = "searxng_web_search";
 const LOCAL_URL = "http://127.0.0.1:8888";
-const nodeBin = "/opt/homebrew/bin/node";
+const nodeBin = process.execPath;
+const nodeMajor = Number(process.versions.node.split(".")[0]);
 const entry =
   homedir() +
   "/.local/share/hearth/mcp-searxng/node_modules/mcp-searxng/dist/cli.js";
 
-if (!existsSync(nodeBin) || !existsSync(entry)) {
-  process.stderr.write(
-    "searxng-mcp: pinned server missing at " +
-      entry +
-      "\nInstall it as docs/MCP.md describes. Do not use npx.\n"
-  );
+if (!(nodeMajor >= 22) || !existsSync(entry)) {
+  if (!(nodeMajor >= 22)) {
+    process.stderr.write(
+      "searxng-mcp: need Node 22 or newer. This process is " +
+        process.version +
+        "\n"
+    );
+  } else {
+    process.stderr.write(
+      "searxng-mcp: pinned server missing at " +
+        entry +
+        "\nRun scripts/install-host.sh, or the npm command in docs/LAPTOP.md. Do not use npx.\n"
+    );
+  }
   process.exit(1);
 }
 

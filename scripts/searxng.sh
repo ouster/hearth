@@ -70,7 +70,9 @@ case "${1:-status}" in
     if ctr_exists; then
       "$CTR" start "$NAME" >/dev/null && echo "started existing ${NAME} (${CTR})"
     else
-      # 127.0.0.1 only. Not the LAN.
+      # 127.0.0.1 only. Not the LAN. Official image, not a Hearth build.
+      echo "pulling official image ${IMAGE}"
+      "$CTR" pull "$IMAGE" >/dev/null
       "$CTR" run -d \
         --name "$NAME" \
         --restart unless-stopped \
@@ -93,7 +95,7 @@ case "${1:-status}" in
     if "$CTR" exec "$NAME" grep -qE '^\s+- json\s*$' /etc/searxng/settings.yml 2>/dev/null; then
       echo "  json format already enabled"
     else
-      echo "  enabling json output (SearXNG defaults to html only -> 403)"
+      echo "  writing settings.yml (json on, limiter off)"
 
       SECRET=$("$CTR" exec "$NAME" sh -c \
         "grep -oE 'secret_key: *\"?[^\"]+\"?' /etc/searxng/settings.yml | head -1 | sed -E 's/secret_key: *\"?([^\"]+)\"?/\1/'" 2>/dev/null)

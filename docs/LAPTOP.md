@@ -312,10 +312,9 @@ the host. The same "Write enables every server" trap applies.
 
 ## Web search on the laptop
 
-Search runs on the laptop, not through the tunnel (ADR 0045). `scripts/searxng.sh up`
-starts SearXNG on `127.0.0.1:8888`. Install the same pinned MCP server and
-point Zed, Cline, OpenCode, Goose, Kilo, and VS Code at `scripts/searxng-mcp.mjs`
-(`docs/MCP.md`, `docs/IDES.md`):
+Search runs on the laptop, not through the tunnel (ADR 0045). The host being up does not make the laptop search. `scripts/install-host.sh` asks for Podman or Docker only when neither is installed. It starts a stopped engine, pulls `docker.io/searxng/searxng:latest`, writes `settings.yml`, installs the pinned MCP server, and writes the tool for Kilo and VS Code. Re-run it on the laptop after pulling.
+
+The same pinned server, if you install it by hand:
 
 ```bash
 npm install --ignore-scripts --save-exact --prefix ~/.local/share/hearth/mcp-searxng mcp-searxng@2.9.0
