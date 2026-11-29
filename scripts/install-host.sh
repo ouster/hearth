@@ -6,7 +6,7 @@
 #   scripts/install-host.sh --check    # report, change nothing
 #   scripts/install-host.sh            # do what can be done, report the rest
 #   scripts/install-host.sh --main default|alt
-#                                      # 24 GB: which main-brain (ADR 0057)
+#                                      # 24 and 32 GB: which main-brain (ADR 0057)
 #
 # Never reads a token. You type secrets in your own terminal; this script
 # only checks file modes. Steps that need sudo (scripts/iogpu-wired.sh) are
@@ -143,7 +143,7 @@ else
   stop "${ram} GB RAM has no benched resident chat role. The suggestion above is not installed. A row needs bench/tasks and scripts/concurrency-bench.sh on this hardware first (rule 5)."
 fi
 
-# 2b. A tier with two main-brain rows (24 GB; ADR 0057) offers both. Ask once, record
+# 2b. 24 and 32 GB offer two main-brain rows (ADR 0057). Ask once, record
 #     HEARTH_MAIN_ALT=0|1 in the env file; --main changes it later.
 main_opts=$(hearth_all_rows | awk -F'\t' -v ram="$ram" '
   $1 == "main-brain" && $9 != "-" && $9 + 0 <= ram + 0 {

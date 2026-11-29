@@ -1,0 +1,36 @@
+round 1 slot 0: status=200 ttft=133.728 total=135.599 tool_ok=1 finish=tool_calls 
+round 2 slot 0: status=200 ttft=133.906 total=135.74 tool_ok=1 finish=tool_calls 
+round 3 slot 0: status=200 ttft=131.631 total=133.495 tool_ok=1 finish=tool_calls 
+round 4 slot 0: status=200 ttft=131.521 total=134.268 tool_ok=1 finish=tool_calls 
+round 5 slot 0: status=200 ttft=132.642 total=135.756 tool_ok=1 finish=tool_calls 
+round 6 slot 0: status=200 ttft=131.551 total=133.48 tool_ok=1 finish=tool_calls 
+round 7 slot 0: status=200 ttft=131.656 total=134.742 tool_ok=1 finish=tool_calls 
+round 8 slot 0: status=200 ttft=131.468 total=133.288 tool_ok=1 finish=tool_calls 
+round 9 slot 0: status=200 ttft=131.368 total=133.336 tool_ok=1 finish=tool_calls 
+round 10 slot 0: status=200 ttft=131.376 total=134.358 tool_ok=1 finish=tool_calls 
+# Concurrency bench — sim32-qwen3.6-27b-4bit
+
+| | |
+|---|---|
+| Base URL | `http://127.0.0.1:1234/v1` |
+| Role | `main-brain` |
+| Concurrency × rounds | 1 × 10 = 10 requests |
+| Target prompt tokens | 30000 (actual median 31091) |
+| Client timeout | 180 s |
+| Run | 2026-11-30T08:51:54 → 2026-11-30T09:14:18 (1344 s wall) |
+| Footprint process match | `omlx-server|\.omlx/` |
+
+## Result
+
+| Metric | Value |
+|---|---|
+| Valid `read_file` tool calls | 10 / 10 |
+| Timeouts (client, 180 s) | 0 |
+| HTTP errors | 0 |
+| Other failures (bad/no tool call, stream error) | 0 |
+| TTFB p50 / p95 | 0.0 s / 0.6 s |
+| TTFT p50 / p95 (requests that produced a token) | 131.6 s / 133.9 s |
+| Total time p50 / p95 (successful) | 134.3 s / 135.8 s |
+| Peak footprint (sum of matched processes) | 22.0 GB |
+
+Raw: `raw.tsv`, `footprint.tsv`.

@@ -77,3 +77,20 @@ A real 32 GB Mac has the same guard. 32 GB now has one `main-brain` row, so
 (preflight warns). A replacement needs the same simulated bench first.
 `bench/tasks` 04 (long context, every doc) is past 32K and errors on every
 row, as expected at this context.
+
+## Amendment 2026-11-30 — 32 GB alternative: Qwen3.6-27B 4-bit
+
+Searched 2026-11-30 for a Qwen or Nemotron build of 18 GB or less. Loading
+adds ~2.7 GB to the weights, and oMLX's prefill limit on the 24 GB guard is
+22.3 GB (minus hot cache and safety margin). `mlx-community/Qwen3.6-27B-4bit`
+(16.1 GB, dense, Apache 2.0) ran the same simulated 32 GB bench: c1 10/10,
+peak 22.0 GB, tool-smoke pass, `bench/tasks` 01–02 syntax-ok, 03 to read.
+It is the 32 GB alternative.
+
+It is slow: TTFT p50 131.6 s on a 30K prompt and ~28.6 tok/s on the M4 Max,
+against 31.3 s for Lightning. Prefill is compute-bound, so a real 32 GB Mac
+will be several times slower. The installer offers it as the stronger-at-code
+choice, not the default. Rejected: Qwen3.6 35B-A3B mxfp4 (19.3 GB) and
+Qwen3.6-27B OptiQ (20.0 GB), too big; Qwen3-Coder 30B-A3B (17.2 GB, 2025),
+full-attention cache too large at 30K; a 12.7 GB third-party mixed-bit
+35B-A3B, unknown provenance and loader support.

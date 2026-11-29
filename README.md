@@ -47,11 +47,11 @@ Not sure how much RAM you have? Apple menu → **About This Mac** → Memory.
 |---|---|---|---|---|
 | 64 GB or more | `main-brain` (64 GB row) | 22 GB | 3 requests at once, 256K context each | `coding-brain` (42 GB), `deep-brain` (40 GB) |
 | 48 GB | `main-brain` (48 GB row) | 22 GB | 3 at once, 256K each | `deep-brain` (16 GB) |
-| 32 GB | `main-brain` (32 GB row) | 17.8 GB | 2 at once, 32K each | — |
+| 32 GB | `main-brain`: default 17.8 GB, or alternative 16.1 GB | 17.8 or 16.1 GB | Default: 2 at once, 32K each. Alternative (stronger at code, much slower): 1 at a time, 32K | — |
 | 24 GB | `main-brain`: default 8.2 GB, or alternative 7.5 GB | 8.2 or 7.5 GB | Default: 2 at once, 32K each. Alternative: 1 at a time, 32K | — |
 | Under 24 GB | nothing | — | Use another Mac's brain over the tunnel ([Laptops](#laptops)) | — |
 
-On 24 GB, `scripts/install-host.sh` asks which of the two you want, and offers to download it at the pinned revision. Change it later with `scripts/install-host.sh --main default` or `--main alt`.
+On 32 GB and 24 GB, `scripts/install-host.sh` asks which of the two you want, and offers to download it at the pinned revision. Change it later with `scripts/install-host.sh --main default` or `--main alt`.
 
 Start with `main-brain` alone. It stays loaded, and every editor and `ask` call it. The others are swapped in when you ask for them, so you can download them later.
 
@@ -226,7 +226,7 @@ Reference. The quick start above is the path for a new host. A laptop that only 
 | token | A password every request must carry. Each laptop and editor gets its own, so you can cancel one without touching the others |
 | RAM tier | Settings tested for one memory size. 8 GB is always held back for macOS and your apps |
 | context, 96K / 256K | How much text a role reads at once. `main-brain` is 256K on 48 GB and up, 32K on 24 and 32 GB. `coding-brain` is 96K. `deep-brain` is 96K on 64 GB and 64K on 48 GB |
-| slots | How many requests the model works on at the same time (`main-brain`: 3 on 48 GB and up; 2 on 32 GB; 2 for the default on 24 GB, 1 for the alternative; `coding-brain`: 1) |
+| slots | How many requests the model works on at the same time (`main-brain`: 3 on 48 GB and up; 2 for the default on 32 and 24 GB, 1 for the alternative; `coding-brain`: 1) |
 | aider | A terminal coding assistant. `ask`, `coding-brain` and `ask-deep` start it |
 | ADR | A short decision record in [`docs/decisions/`](docs/decisions/). "ADR 0040" is number 40 |
 
@@ -260,7 +260,7 @@ model.
   |---|---|---|---|
   | 64 GB (56) | `main-brain` 256K × 3 | `coding-brain` 96K × 1; `deep-brain` 96K | **tested**: reference host (ADR 0048) |
   | 48 GB (40) | `main-brain` 256K × 3 | `deep-brain` 64K | **tested** on short turns; not yet benched on 48 GB hardware. No `coding-brain` (40 GB ceiling) |
-  | 32 GB (24) | `main-brain` 32K × 2 (30B MoE, 3B active) | none | simulated on 64 GB; not yet run on 32 GB (ADR 0057) |
+  | 32 GB (24) | `main-brain` 32K × 2 (30B MoE, 3B active), or 32K × 1 (dense 27B, slow) | none | simulated on 64 GB; not yet run on 32 GB (ADR 0057) |
   | 24 GB (16) | `main-brain` 32K × 2 (dense 9B), or 32K × 1 (small MoE) | none | simulated on 64 GB; not yet run on 24 GB (ADR 0057) |
   | under 24 GB | none: use another host (*Laptops*) | — | — |
 

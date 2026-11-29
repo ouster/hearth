@@ -1,0 +1,54 @@
+### Identified Bugs
+
+#### 1. **IEEE 754 Float Representation for Currency**
+- **What breaks:** Python `float` uses binary fractions. Base-10 decimal values (e.g., `0.01`, `9.99`, `0.10`) cannot be represented exactly in binary. Every arithmetic operation introduces microscopic representation errors.
+- **Fails under:** Any realistic billing input. Example: `items=[{'price': 0.1, 'qty': 1}, {'price': 0.2, 'qty': 1}]`, `discount_pct=0`. The internal `total` becomes `0.30000000000000004`. While `round()` masks it here, in high-volume or multi-step pipelines these drifts accumulate, causing persistent off-by-penny reconciliation failures and audit mismatches.
+
+#### 2. **`round()` Uses Banker’s Rounding (Round Half to Even)**
+- **What breaks:** Python’s built-in `round()` ties halfway values to the nearest *even* digit. Commercial and tax standards in most jurisdictions require deterministic rounding (typically `ROUND_HALF_UP`).
+- **Fails under:** Inputs where the post-discount total lands exactly on `x.xx5`. Example: `items=[{'price': 10.005, 'qty': 1}]`, `discount_pct=0`. `round(10.005, 2)` returns `10.0`, not `10.01`. This systematically understates charges and fails compliance/tax calculations.
+
+#### 3. **Subtractive Discount Formula Magnifies Float Drift**
+- **What breaks:** `total - (total * discount_pct / 100)` performs three separate floating-point operations (multiply, divide, subtract). Each step introduces new representation error. Mathematically equivalent to `total * (1 - discount_pct/100)`, but numerically unstable in floats.
+- **Fails under:** `items=[{'price': 1.11, 'qty': 1}]`, `discount_pct=10`. 
+  - Exact math: `1.11 - 0.111 = 0.999` → rounds to `1.00`
+  - Float math: `1.11 * 0.1 = 0.11100000000000001` → `1.11 - 0.111... = 0.9989999999999999` → `round(..., 2)` → `1.0`. The intermediate drift causes incorrect rounding boundaries in edge cases.
+
+#### 4. **No Type Enforcement / Implicit Conversion**
+- **What breaks:** If `price`, `qty`, or `discount_pct` are passed as floats or strings, implicit conversion happens mid-calculation, locking in float artifacts before they can be corrected. `Decimal(0.1)` inherits the float's inaccuracy.
+
+---
+
+### Corrected Version
+
+```python
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+
+def apply_discount(items, discount_pct):
+    # 1. Use Decimal for all monetary arithmetic to preserve exact base-10 precision
+    total = Decimal('0')
+    discount = Decimal(str(discount_pct))  # str() avoids float->Decimal drift
+    
+    for item in items:
+        # Convert early to isolate float inaccuracies from business logic
+        price = Decimal(str(item['price']))
+        qty = Decimal(str(item['qty']))
+        total += price * qty
+        
+    if discount > 0:
+        # 2. Single multiplication is numerically more stable than subtractive form
+        total = total * (Decimal('1') - discount / Decimal('100'))
+        
+    # 3. Explicit financial rounding mode + deterministic currency formatting
+    return total.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+```
+
+### Key Fixes Explained
+| Original Issue | Fix | Why It Matters for Billing |
+|----------------|-----|----------------------------|
+| `float` arithmetic | `Decimal` throughout | Exact base-10 representation eliminates hidden penny drift |
+| `round(total, 2)` | `quantize(..., ROUND_HALF_UP)` | Matches commercial/tax rounding standards; deterministic ties |
+| `total - (total * d / 100)` | `total * (1 - d/100)` | Fewer floating/decimal operations = less intermediate drift |
+| Implicit type conversion | `Decimal(str(...))` | Prevents caller float artifacts from corrupting precise math |
+
+**Note on API Contract:** Billing systems should *always* keep monetary values as `Decimal` until final serialization (e.g., JSON string `"{:.2f}".format(total)`). Casting back to `float` at the boundary reintroduces precision loss. If your system strictly requires a float return, cast only at the outermost layer: `float(total.quantize(...))`.

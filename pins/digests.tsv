@@ -9,3 +9,4 @@ edit-brain	sweep-next-edit-1.5b-mlx-8bit	hearth/sweep-next-edit-1.5B-MLX-8bit	7	
 main-brain	nemotron-3.5-lightning-30b-a3b-4bit	mlx-community/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-4bit	39	17792588564	1795921738	44debda52069fb9e13e18780395ee3cde941e3ab4476ca6001d310d9ba70973e	2026-11-29
 main-brain	qwen3.5-9b-optiq-4bit	mlx-community/Qwen3.5-9B-OptiQ-4bit	54	8218098978	1795921514	fd6c3452f9dff543aa4745b2b454d8d612a08a0089d82b18b1e2d2690c76431e	2026-11-29
 main-brain	nemotron-3.5-bolt-e4b-optiq-4bit	mlx-community/NVIDIA-Nemotron-3.5-Bolt-E4B-OptiQ-4bit	45	7518908322	1795921581	895a356b5123d0d9ac8f1e6bc45677dfcef60bf7000150114e7d98bdb7534bc8	2026-11-29
+main-brain	qwen3.6-27b-4bit	mlx-community/Qwen3.6-27B-4bit	51	16081494520	1795989063	daa4f36dd634976106d0fd857eaf8391dfe63db7666730d1cd826ee97452e36e	2026-11-30

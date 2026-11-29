@@ -1,0 +1,19 @@
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+PLIST_PATH="$HOME/Library/LaunchAgents/com.example.service.plist"
+SERVICE_NAME="com.example.service"
+
+if [ ! -f "$PLIST_PATH" ]; then
+    echo "Error: Plist file not found at $PLIST_PATH" >&2
+    exit 1
+fi
+
+if ! launchctl list "$SERVICE_NAME" >/dev/null 2>&1; then
+    launchctl load "$PLIST_PATH"
+    echo "Loaded $SERVICE_NAME"
+else
+    echo "$SERVICE_NAME is already loaded"
+fi
+```
