@@ -1,0 +1,55 @@
+# ADR 0057 — `main-brain` for 24 GB and 32 GB, two choices each, ahead of a bench
+
+**Date:** 2026-11-29
+**Status:** accepted 2026-11-29 by the operator.
+**Amends:** ADR 0032 (a tier gets rows only after a bench on that hardware,
+and one row per role per tier), for `main-brain` on these two tiers only.
+
+## Context
+
+Under 48 GB, `omlx.sh up` refused: no tier had a row. A new user with a
+24 GB or 32 GB Mac downloaded nothing that worked. The operator wants those
+Macs to run a `main-brain` sized to fit, with one or two slots, from the Qwen
+and Nemotron families, and a choice between two per tier.
+
+Weights read on Hugging Face 2026-11-29 (revisions in `docs/MODELS.md`):
+
+| Tier (ceiling) | Pick | Weights | Load | Why |
+|---|---|---|---|---|
+| 32 GB (24) | default: Nemotron 3.5 Lightning 30B-A3B 4-bit | 17.8 GB | 32K × 2 | Hybrid attention keeps the cache small. Same family as the 64 GB `deep-brain`, which runs under `omlx.sh`'s settings |
+| 32 GB (24) | alternative: Qwen3.6 35B-A3B 4-bit | 20.4 GB | 32K × 1 | Same base as the 48/64 GB `main-brain`; best coding scores; 3.6 GB left for cache |
+| 24 GB (16) | default: Qwen3.5-9B OptiQ 4-bit | 8.2 GB | 32K × 2 | Qwen family, so the reasoning parser fits; strong vendor tool-calling scores |
+| 24 GB (16) | alternative: Nemotron 3.5 Bolt E4B OptiQ 4-bit | 7.5 GB | 32K × 1 | Small sibling of the 64 GB `deep-brain`; little outside data |
+
+Gemma 4 picks were considered and dropped: `omlx.sh` gives every chat role
+the Qwen reasoning parser, which fits Qwen and already runs the Nemotron
+`deep-brain`, and has never run Gemma.
+
+## Decision
+
+- `config/roles.tsv` has two `main-brain` rows at `min_ram` 32 and two at 24.
+  The first row at a tier is the default; the second is the alternative.
+  Only `main-brain` may have a second row; preflight fails a third.
+- `HEARTH_MAIN_ALT=1` in `~/.config/hearth/env` picks the alternative. It is
+  a flag, not a model name (rule 1). `scripts/lib.sh` resolves it;
+  `scripts/install-host.sh` asks once on these tiers, records `0` or `1`, and
+  `--main default|alt` changes it.
+- When the resident weights are missing, `install-host.sh` offers to
+  download them with the Hugging Face CLI at the revision in `docs/MODELS.md`.
+- All four rows are marked **unbenched on that hardware**. The first such
+  Mac runs `scripts/omlx.sh bench` and `scripts/concurrency-bench.sh`. The
+  results replace "unbenched" or change the row.
+- No `coding-brain` or `deep-brain` on these tiers.
+- Below 48 GB the oMLX hot prompt cache is 2 GB, not 4 GB.
+
+## Consequences
+
+- A 24 GB or 32 GB Mac now gets served instead of a printed candidate.
+  Under 24 GB nothing changes.
+- Clients set the `main-brain` context to 32768 on these tiers. A longer
+  prompt is refused by oMLX, not trimmed.
+- `pins/digests.tsv` records each of the four weights once they are
+  downloaded and hashed; until then preflight on such a Mac reports
+  `DRIFT … not recorded`.
+- Rule 5 still holds for every other change: these rows exist because the
+  operator chose a usable default over waiting, and they say so.

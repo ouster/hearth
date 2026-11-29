@@ -71,7 +71,9 @@ else
     $2 != "omlx" && $9 != "-" { print $1 ": min_ram must be - on a cloud row" }
     $2 == "omlx" && $8 == "resident" { res++ }
     END { if (n > 0 && res == 0) print "no resident omlx role — nothing would serve at boot" }
-    seen[$1 "@" $9]++ { print "duplicate role " $1 " at min_ram " $9 }
+    # One alternative per role per tier (ADR 0057); a third row is an error.
+    seen[$1 "@" $9]++ == 2 { print "more than two rows for role " $1 " at min_ram " $9 }
+    seen[$1 "@" $9] == 2 && $1 != "main-brain" { print "second row for " $1 " at min_ram " $9 " — only main-brain has an alternative" }
     $2 != "omlx" && $2 != "gemini" { print $1 ": backend \"" $2 "\" is not omlx or an explicit cloud backend (gemini)" }
     $2 == "omlx" && ($4 !~ /^[0-9]+$/ || $5 !~ /^[0-9]+$/) { print $1 ": ctx/slots must be integers" }
     $2 == "omlx" && $1 !~ /-brain$/ { print $1 ": an omlx row must be a *-brain role" }
@@ -96,6 +98,20 @@ EOF
     ok "this host (${host_ram} GB) resolves: $(hearth_resolved_roles | awk -F'\t' '$2 == "omlx" {printf "%s=%s ", $1, $8}')"
   else
     bad "no resident chat role fits this host (${host_ram} GB) — omlx.sh up will refuse (ADR 0032)"
+  fi
+  # ADR 0057: a tier may offer two main-brain rows; say which one is in use.
+  main_alt="${HEARTH_MAIN_ALT:-$(_hearth_env_file_val HEARTH_MAIN_ALT)}"
+  main_rows=$(hearth_all_rows | awk -F'\t' -v ram="$host_ram" '
+    $1 == "main-brain" && $9 != "-" && $9 + 0 <= ram + 0 { n[$9]++; if ($9 + 0 > top) top = $9 + 0 }
+    END { print n[top] + 0 }')
+  if [ "${main_rows:-0}" -ge 2 ]; then
+    if [ "$main_alt" = "1" ]; then
+      ok "main-brain: this tier's alternative row (HEARTH_MAIN_ALT=1, ADR 0057)"
+    else
+      ok "main-brain: this tier's default row; the alternative is HEARTH_MAIN_ALT=1 (ADR 0057)"
+    fi
+  elif [ "$main_alt" = "1" ]; then
+    wrn "HEARTH_MAIN_ALT=1, but this tier has one main-brain row — the setting does nothing here"
   fi
   # ADR 0054: a host pin changes the boot resident. Clients default to
   # main-brain (ADR 0048), so say so. The value is a role name, not a secret.

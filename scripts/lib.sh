@@ -104,7 +104,8 @@ _hearth_env_file_val() {
 # outlives the script. Callers that need a child to see the API key
 # export that one variable themselves. Placeholders are dropped.
 # Also loads non-secret host pins from the same file when unset in the
-# process: HEARTH_RESIDENT_OVERRIDE (ADR 0054), HEARTH_RAM_GB (ADR 0032).
+# process: HEARTH_RESIDENT_OVERRIDE (ADR 0054), HEARTH_RAM_GB (ADR 0032),
+# HEARTH_MAIN_ALT (ADR 0057).
 ai_load_env() {
   local name val
   [ -f "$HEARTH_ENV" ] || return 0
@@ -123,7 +124,7 @@ ai_load_env() {
       typeset -g +x "$name"
     fi
   done
-  for name in HEARTH_RESIDENT_OVERRIDE HEARTH_RAM_GB; do
+  for name in HEARTH_RESIDENT_OVERRIDE HEARTH_RAM_GB HEARTH_MAIN_ALT; do
     # bash 3.2: indirect expand without nameref / declare -n.
     eval "val=\${$name-}"
     if [ -z "$val" ]; then
@@ -212,15 +213,22 @@ hearth_resolved_roles() {
   # Host pins may live only in HEARTH_ENV (launchd does not export them).
   ai_load_env
   ram=$(hearth_ram_gb) || { echo "cannot read RAM" >&2; return 1; }
-  rows=$(awk -F'\t' -v OFS='\t' -v ram="$ram" '
+  # A second row for the same role at the same min_ram is that tier's
+  # alternative (ADR 0057). HEARTH_MAIN_ALT=1 picks it for main-brain.
+  rows=$(awk -F'\t' -v OFS='\t' -v ram="$ram" -v alt="${HEARTH_MAIN_ALT:-}" '
     /^[[:space:]]*(#|$)/ { next }
     {
       m = $9
       if (m == "-") { fit = 1; m = -1 } else { fit = (m + 0 <= ram + 0) }
       if (!(($1) in order)) { order[$1] = ++n; name[n] = $1 }
+      line = $1 OFS $2 OFS $3 OFS $4 OFS $5 OFS $6 OFS $7 OFS $8
       if (fit && (!(($1) in best) || m + 0 > best[$1] + 0)) {
         best[$1] = m
-        row[$1] = $1 OFS $2 OFS $3 OFS $4 OFS $5 OFS $6 OFS $7 OFS $8
+        row[$1] = line
+        same[$1] = 1
+      } else if (fit && m + 0 == best[$1] + 0) {
+        same[$1]++
+        if (same[$1] == 2 && $1 == "main-brain" && alt == "1") row[$1] = line
       }
     }
     END { for (i = 1; i <= n; i++) if (name[i] in row) print row[name[i]] }
