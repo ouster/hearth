@@ -1,0 +1,46 @@
+round 1 slot 0: status=200 ttft=62.613 total=63.026 tool_ok=1 finish=tool_calls 
+round 1 slot 1: status=200 ttft=31.326 total=34.823 tool_ok=1 finish=tool_calls 
+round 2 slot 0: status=200 ttft=29.701 total=33.597 tool_ok=1 finish=tool_calls 
+round 2 slot 1: status=200 ttft=60.242 total=60.678 tool_ok=1 finish=tool_calls 
+round 3 slot 0: status=200 ttft=29.733 total=34.508 tool_ok=1 finish=tool_calls 
+round 3 slot 1: status=200 ttft=59.654 total=60.073 tool_ok=1 finish=tool_calls 
+round 4 slot 0: status=200 ttft=29.148 total=34.095 tool_ok=1 finish=tool_calls 
+round 4 slot 1: status=200 ttft=59.538 total=59.953 tool_ok=1 finish=tool_calls 
+round 5 slot 0: status=200 ttft=29.356 total=34.323 tool_ok=1 finish=tool_calls 
+round 5 slot 1: status=200 ttft=58.109 total=58.531 tool_ok=1 finish=tool_calls 
+round 6 slot 0: status=200 ttft=25.224 total=29.086 tool_ok=1 finish=tool_calls 
+round 6 slot 1: status=200 ttft=51.1 total=51.511 tool_ok=1 finish=tool_calls 
+round 7 slot 0: status=200 ttft=25.807 total=29.317 tool_ok=1 finish=tool_calls 
+round 7 slot 1: status=200 ttft=52.312 total=52.723 tool_ok=1 finish=tool_calls 
+round 8 slot 0: status=200 ttft=26.311 total=30.139 tool_ok=1 finish=tool_calls 
+round 8 slot 1: status=200 ttft=52.223 total=52.67 tool_ok=1 finish=tool_calls 
+round 9 slot 0: status=200 ttft=52.124 total=52.559 tool_ok=1 finish=tool_calls 
+round 9 slot 1: status=200 ttft=25.885 total=29.699 tool_ok=1 finish=tool_calls 
+round 10 slot 0: status=200 ttft=26.157 total=29.799 tool_ok=1 finish=tool_calls 
+round 10 slot 1: status=200 ttft=52.247 total=52.652 tool_ok=1 finish=tool_calls 
+# Concurrency bench — sim32-nemotron-lightning-30b
+
+| | |
+|---|---|
+| Base URL | `http://127.0.0.1:1234/v1` |
+| Role | `main-brain` |
+| Concurrency × rounds | 2 × 10 = 20 requests |
+| Target prompt tokens | 30000 (actual median 30900) |
+| Client timeout | 180 s |
+| Run | 2026-11-29T17:40:32 → 2026-11-29T17:49:57 (564 s wall) |
+| Footprint process match | `\.omlx/` |
+
+## Result
+
+| Metric | Value |
+|---|---|
+| Valid `read_file` tool calls | 20 / 20 |
+| Timeouts (client, 180 s) | 0 |
+| HTTP errors | 0 |
+| Other failures (bad/no tool call, stream error) | 0 |
+| TTFB p50 / p95 | 0.0 s / 0.0 s |
+| TTFT p50 / p95 (requests that produced a token) | 31.3 s / 60.2 s |
+| Total time p50 / p95 (successful) | 34.8 s / 60.7 s |
+| Peak footprint (sum of matched processes) | 0.0 GB |
+
+Raw: `raw.tsv`, `footprint.tsv`.

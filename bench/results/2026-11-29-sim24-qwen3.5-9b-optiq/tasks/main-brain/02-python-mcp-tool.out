@@ -1,0 +1,33 @@
+import sqlite3
+
+def search_cases(query: str, limit: int = 10) -> list[dict]:
+    conn: sqlite3.Connection | None = None
+    try:
+        conn = sqlite3.connect("cases.db")
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        
+        # Parameterized query using placeholder ? for safety
+        # Case-insensitive substring match using LOWER and LIKE with wildcards
+        sql = """
+            SELECT id, citation, court, year, summary
+            FROM cases
+            WHERE LOWER(citation) LIKE '%' || ? || '%'
+            OR LOWER(summary) LIKE '%' || ? || '%'
+            ORDER BY year DESC
+            LIMIT ?
+        """
+        
+        # Parameters: query string (lowercased) for both text fields, and limit
+        params = (query.lower(), query.lower(), limit)
+        
+        cursor.execute(sql, params)
+        rows = cursor.fetchall()
+        
+        # Convert sqlite3.Row objects to standard dicts
+        return [dict(row) for row in rows]
+    except Exception:
+        return []
+    finally:
+        if conn is not None:
+            conn.close()

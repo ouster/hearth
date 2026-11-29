@@ -1,0 +1,11 @@
+round	slot	status	ttfb	ttft	total	tool_ok	tool_name	finish	prompt_tokens	completion_tokens	error
+1	0	200	0.055	15.703	16.538	1	read_file	tool_calls	31423	55	
+2	0	200	0.041	15.109	15.938	1	read_file	tool_calls	31424	55	
+3	0	200	0.043	15.517	16.404	1	read_file	tool_calls	31426	55	
+4	0	200	0.03	14.983	15.812	1	read_file	tool_calls	31424	55	
+5	0	200	0.042	15.001	15.824	1	read_file	tool_calls	31424	55	
+6	0	200	0.074	15.153	15.975	1	read_file	tool_calls	31425	55	
+7	0	200	0.042	15.001	15.876	1	read_file	tool_calls	31422	55	
+8	0	200	0.031	15.474	16.3	1	read_file	tool_calls	31423	55	
+9	0	200	0.042	15.047	15.867	1	read_file	tool_calls	31424	55	
+10	0	200	0.046	15.211	16.108	1	read_file	tool_calls	31425	55	

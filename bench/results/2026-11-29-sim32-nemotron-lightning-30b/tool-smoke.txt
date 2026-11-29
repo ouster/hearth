@@ -1,0 +1,7 @@
+=== tool-smoke openai model=main-brain ===
+turn1: tool_calls=1 content_len=0
+  read_file
+turn2: tool_calls=1 content_len=0
+  write_file
+  has_lt=True head='# hearth tool smoke\n#!/bin/bash\nhealthcheck() {\n    if [[ $x < 1 ]]; then echo h'
+PASS — write/edit tool in turn 2

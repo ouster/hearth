@@ -1,0 +1,10 @@
+Models: main-brain
+Server: http://127.0.0.1:1234/v1
+
+=== main-brain ===
+  01-bash-launchd              247 tok      2.8s    88.2 tok/s  syntax-ok
+  02-python-mcp-tool           730 tok      8.1s    90.1 tok/s  syntax-ok
+  03-refactor-judgment         933 tok     10.4s    89.7 tok/s  needs-reading
+  04-long-context          ERROR ERR:HTTPError
+
+Report: /Users/colinnevin/dev/hearth/bench/results/2026-11-29-1739/report.md

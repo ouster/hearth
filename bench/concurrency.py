@@ -290,7 +290,7 @@ def main():
     ap.add_argument("--rounds", type=int, default=10)
     ap.add_argument("--prompt-tokens", type=int, default=30000)
     ap.add_argument("--timeout", type=int, default=180)
-    ap.add_argument("--proc-match", default=r"\.omlx/",
+    ap.add_argument("--proc-match", default=r"omlx-server|\.omlx/",
                     help="pgrep -f regex for the inference process(es) to footprint")
     ap.add_argument("--sample-interval", type=float, default=2.0)
     ap.add_argument("--note-log", action="append", default=[],
@@ -398,7 +398,10 @@ def main():
     L.append("| TTFT p50 / p95 (requests that produced a token) | %s / %s |" % (
         fmt(pct(ttfts, 50)), fmt(pct(ttfts, 95))))
     L.append("| Total time p50 / p95 (successful) | %s / %s |" % (fmt(pct(totals, 50)), fmt(pct(totals, 95))))
-    L.append("| Peak footprint (sum of matched processes) | %.1f GB |" % sampler.peak())
+    if any(s[2] for s in sampler.samples):
+        L.append("| Peak footprint (sum of matched processes) | %.1f GB |" % sampler.peak())
+    else:
+        L.append("| Peak footprint (sum of matched processes) | not measured: no process matched `%s` |" % a.proc_match)
     L.append("")
     fails = [r for r in rows if not r["tool_ok"]]
     if fails:

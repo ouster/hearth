@@ -1,0 +1,10 @@
+Models: main-brain
+Server: http://127.0.0.1:1234/v1
+
+=== main-brain ===
+  01-bash-launchd          ERROR ERR:HTTPError
+  02-python-mcp-tool       ERROR ERR:HTTPError
+  03-refactor-judgment     ERROR ERR:HTTPError
+  04-long-context          ERROR ERR:HTTPError
+
+Report: /Users/colinnevin/dev/hearth/bench/results/2026-11-29-1752/report.md

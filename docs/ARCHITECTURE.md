@@ -46,7 +46,7 @@ exactly two files: `config/roles.tsv` and `docs/MODELS.md`.
 
 | Role | Backend | What |
 |---|---|---|
-| `main-brain` | oMLX | **resident on every tier** (ADR 0048). 256K × 3 on 48 GB and up (ADR 0046); 32K on 32 and 24 GB, with a default (× 2) and an alternative (× 1) per tier (ADR 0057). Default for editors and `ask` |
+| `main-brain` | oMLX | **resident on every tier** (ADR 0048). 256K × 3 on 48 GB and up (ADR 0046); 32K on 32 GB (× 2) and 24 GB, where a default (× 2) and an alternative (× 1) are offered (ADR 0057). Default for editors and `ask` |
 | `coding-brain` | oMLX | **swap, 64 GB only** (ADR 0047, 0048). 96K × 1. `coding-brain` / `demand-load.sh coding-brain up` unloads `main-brain`; `down` restores it. Never shares RAM with `main-brain` or `deep-brain`. No 48 GB row |
 | `deep-brain` | oMLX | slower, more careful model for hard one-offs. Evicts the current agent for its session (ADR 0031, 0033, 0047). `ask-deep` restores the prior agent on the way out. Editors and laptops use it only while the host has it in (`demand-load.sh` on the host, ADR 0052) |
 | `edit-brain` | laptop oMLX | editor edit prediction: `/v1/completions` only, 8K × 2, on the laptop's own oMLX. Never a chat or agent model; host does not load it (ADR 0033) |

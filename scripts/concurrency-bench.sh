@@ -6,7 +6,7 @@
 #       --token-env OMLX_HOST_TOKEN --model main-brain --concurrency 3
 #
 # Options (defaults): --concurrency 3, --rounds 10, --prompt-tokens 30000,
-#   --timeout 180, --proc-match '\.omlx/', --out <auto>,
+#   --timeout 180, --proc-match 'omlx-server|\.omlx/', --out <auto>,
 #   --label TEXT, --note-log FILE (repeatable).
 #
 # The token is read from the named env var (after loading the hearth env

@@ -1,0 +1,36 @@
+round 1 slot 0: status=200 ttft=15.703 total=16.538 tool_ok=1 finish=tool_calls 
+round 2 slot 0: status=200 ttft=15.109 total=15.938 tool_ok=1 finish=tool_calls 
+round 3 slot 0: status=200 ttft=15.517 total=16.404 tool_ok=1 finish=tool_calls 
+round 4 slot 0: status=200 ttft=14.983 total=15.812 tool_ok=1 finish=tool_calls 
+round 5 slot 0: status=200 ttft=15.001 total=15.824 tool_ok=1 finish=tool_calls 
+round 6 slot 0: status=200 ttft=15.153 total=15.975 tool_ok=1 finish=tool_calls 
+round 7 slot 0: status=200 ttft=15.001 total=15.876 tool_ok=1 finish=tool_calls 
+round 8 slot 0: status=200 ttft=15.474 total=16.3 tool_ok=1 finish=tool_calls 
+round 9 slot 0: status=200 ttft=15.047 total=15.867 tool_ok=1 finish=tool_calls 
+round 10 slot 0: status=200 ttft=15.211 total=16.108 tool_ok=1 finish=tool_calls 
+# Concurrency bench — sim24-bolt-e4b-optiq
+
+| | |
+|---|---|
+| Base URL | `http://127.0.0.1:1234/v1` |
+| Role | `main-brain` |
+| Concurrency × rounds | 1 × 10 = 10 requests |
+| Target prompt tokens | 30000 (actual median 31424) |
+| Client timeout | 180 s |
+| Run | 2026-11-29T17:37:06 → 2026-11-29T17:39:46 (161 s wall) |
+| Footprint process match | `\.omlx/` |
+
+## Result
+
+| Metric | Value |
+|---|---|
+| Valid `read_file` tool calls | 10 / 10 |
+| Timeouts (client, 180 s) | 0 |
+| HTTP errors | 0 |
+| Other failures (bad/no tool call, stream error) | 0 |
+| TTFB p50 / p95 | 0.0 s / 0.1 s |
+| TTFT p50 / p95 (requests that produced a token) | 15.1 s / 15.7 s |
+| Total time p50 / p95 (successful) | 15.9 s / 16.5 s |
+| Peak footprint (sum of matched processes) | 0.0 GB |
+
+Raw: `raw.tsv`, `footprint.tsv`.

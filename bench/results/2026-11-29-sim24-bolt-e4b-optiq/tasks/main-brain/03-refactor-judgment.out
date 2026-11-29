@@ -1,0 +1,56 @@
+This function contains one critical bug related to numerical precision (the float-for-currency problem), which is highly relevant to a billing system.
+
+### 🐛 Identified Bugs
+
+1. **Critical Bug: Floating Point Arithmetic Imprecision (The Currency Problem)**
+    * **What breaks:** Standard Python `float`s use binary floating-point representation (IEEE 754). Currency calculations often involve exact decimal values (e.g., 0.10). Since $0.1$ cannot be represented exactly in binary float, repeated arithmetic operations can introduce small, unnoticeable rounding errors (e.g., $10.00$ might become $9.999999999999999$).
+    * **Under what input:** Any input involving non-terminating binary fractions (e.g., prices like 0.01, 0.03, or discounts like 10.5%).
+    * **Impact:** While the function uses `round(total, 2)` at the end, the intermediate `total` variable likely already contains accumulated precision errors, leading to incorrect billing amounts that do not match expected ledger totals.
+
+2. **Minor Bug/Assumption: Input Structure**
+    * The code assumes `items` is a list of dictionaries, and each dictionary definitely contains `['price']` and `['qty']`. If either key is missing, a `KeyError` will occur. (While not strictly an arithmetic bug, it's a robustness flaw.)
+
+### 🛠️ Corrected Version
+
+To correctly handle currency, we must use the `decimal` module, which supports exact decimal arithmetic. We assume the input prices and quantities are provided as convertible decimal values or strings.
+
+```python
+from decimal import Decimal, getcontext
+
+# Set precision high enough for typical billing (e.g., 28 digits)
+getcontext().prec = 28
+
+def apply_discount(items, discount_pct):
+    """
+    Calculates the total cost after applying a discount using Decimal 
+    for precise currency arithmetic.
+    """
+    # Initialize total as a Decimal object
+    total = Decimal('0.00') 
+    
+    # Use proper iteration over items
+    for item in items:
+        try:
+            # Convert inputs to Decimal immediately for precision
+            price = Decimal(str(item['price']))
+            qty = Decimal(str(item['qty']))
+            total += price * qty
+        except KeyError:
+            raise ValueError("Each item must contain 'price' and 'qty'.")
+        except InvalidOperation:
+             raise ValueError("Price or Quantity must be convertible to Decimal.")
+
+    # Ensure discount_pct is also a Decimal
+    discount = Decimal(str(discount_pct))
+
+    if discount > 0:
+        # Calculate the discounted amount using Decimal math
+        # (1 - discount_pct/100)
+        total = total * (Decimal('1') - (discount / Decimal('100')))
+    
+    # Round the final total to exactly two decimal places (standard currency format)
+    # Note: The context precision handles intermediate steps; we only round at the end.
+    return total.quantize(Decimal('0.01'))
+```
+
+***Note on Usage:*** *When calling this corrected function, ensure that `items[i]['price']`, `items[i]['qty']`, and `discount_pct` are passed as strings or numbers that can be reliably converted to `Decimal` (e.g., `Decimal('10.50')`), rather than raw Python floats (e.g., `10.50`).*

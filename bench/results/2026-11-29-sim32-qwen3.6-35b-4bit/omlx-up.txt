@@ -1,0 +1,20 @@
+omlx: resident role main-brain (1 slot(s), ctx 32768)
+oMLX already listening on 1234 — configuring in place (not taking over the process)
+applied hearth global policy to live server
+rediscovered models after weight links
+cleared alias main-brain from previous leaf NVIDIA-Nemotron-3.5-Lightning-30B-A3B-4bit
+reasoning_parser=qwen_3_5
+alias main-brain → Qwen3.6-35B-A3B-4bit (resident)
+hid non-role discovery NVIDIA-Nemotron-3.5-Bolt-74B-A9B-4bit
+hid non-role discovery NVIDIA-Nemotron-3.5-Bolt-E4B-OptiQ-4bit
+hid non-role discovery NVIDIA-Nemotron-3.5-Lightning-30B-A3B-4bit
+hid non-role discovery Qwen3-Coder-Next-4bit
+hid non-role discovery Qwen3.5-9B-OptiQ-4bit
+hid non-role discovery Qwen3.6-35B-A3B-OptiQ-4bit
+hid non-role discovery gemma-4-12B-it-OptiQ-4bit
+hid non-role discovery gemma-4-26B-A4B-it-QAT-MLX-4bit
+hid non-role discovery sweep-next-edit-1.5B-MLX-8bit
+loaded Qwen3.6-35B-A3B-4bit (alias main-brain)
+clients see main-brain via model_alias
+http://127.0.0.1:1234/v1
+attached to existing oMLX; settings merged, models configured

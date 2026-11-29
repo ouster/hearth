@@ -1,0 +1,2 @@
+=== tool-smoke openai model=main-brain ===
+turn1: FAIL HTTP 400: {"error":{"message":"oMLX prefill memory guard rejected this prompt: Prefill would require ~23.09 GB peak (current 23.07 GB + KV+SDPA 16.00 MB) but the prefill limit is 22.32 GB (dynamic ceiling 24.00 GB - hot cache 512.00 MB - safety margin 1.18 GB). Raise custom_ceiling_bytes in admin Memory settings (currently pinned at 24.00 GB), lower hot_cache_max_size, or reduce context length. To continue, set Memory Guard to aggressive, raise the custom memory guard ceiling, free system memory, or compa

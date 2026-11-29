@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+PLIST_FILE="$HOME/Library/LaunchAgents/com.example.service.plist"
+SERVICE_NAME="com.example.service"
+
+if [[ ! -f "$PLIST_FILE" ]]; then
+    echo "Error: LaunchAgent plist file not found at $PLIST_FILE" >&2
+    exit 1
+fi
+
+# Check if the service is currently loaded
+# Using 'launchctl list' and filtering the output
+if launchctl list "$SERVICE_NAME" | grep -q "$SERVICE_NAME"; then
+    echo "LaunchAgent '$SERVICE_NAME' is already loaded."
+else
+    # Load the service
+    echo "Loading LaunchAgent '$SERVICE_NAME' from $PLIST_FILE..."
+    # Use 'launchctl load' relative to the user domain
+    if launchctl load --user "$PLIST_FILE"; then
+        echo "Successfully loaded '$SERVICE_NAME'."
+    else
+        echo "Error: Failed to load '$SERVICE_NAME' using launchctl." >&2
+        exit 2
+    fi
+fi
+
+exit 0

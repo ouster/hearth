@@ -1,0 +1,53 @@
+round 1 slot 0: status=200 ttft=38.134 total=46.222 tool_ok=1 finish=tool_calls 
+round 1 slot 1: status=200 ttft=77.507 total=78.574 tool_ok=1 finish=tool_calls 
+round 2 slot 0: status=200 ttft=37.559 total=45.427 tool_ok=1 finish=tool_calls 
+round 2 slot 1: status=200 ttft=76.622 total=78.384 tool_ok=1 finish=tool_calls 
+round 3 slot 0: status=200 ttft=36.821 total=43.846 tool_ok=1 finish=tool_calls 
+round 3 slot 1: status=200 ttft=74.996 total=76.504 tool_ok=1 finish=tool_calls 
+round 4 slot 0: status=200 ttft=36.809 total=45.404 tool_ok=1 finish=tool_calls 
+round 4 slot 1: status=200 ttft=75.291 total=76.918 tool_ok=1 finish=tool_calls 
+round 5 slot 0: status=200 ttft=74.835 total=76.65 tool_ok=1 finish=tool_calls 
+round 5 slot 1: status=200 ttft=36.779 total=43.681 tool_ok=1 finish=tool_calls 
+round 6 slot 0: status=200 ttft=36.845 total=44.274 tool_ok=0 finish=tool_calls no valid read_file call
+round 6 slot 1: status=200 ttft=75.113 total=76.8 tool_ok=0 finish=tool_calls no valid read_file call
+round 7 slot 0: status=200 ttft=36.804 total=44.215 tool_ok=1 finish=tool_calls 
+round 7 slot 1: status=200 ttft=75.055 total=76.765 tool_ok=1 finish=tool_calls 
+round 8 slot 0: status=200 ttft=36.816 total=46.085 tool_ok=1 finish=tool_calls 
+round 8 slot 1: status=200 ttft=75.458 total=77.192 tool_ok=1 finish=tool_calls 
+round 9 slot 0: status=200 ttft=36.776 total=43.793 tool_ok=1 finish=tool_calls 
+round 9 slot 1: status=200 ttft=74.908 total=76.012 tool_ok=1 finish=tool_calls 
+round 10 slot 0: status=200 ttft=36.784 total=46.541 tool_ok=1 finish=tool_calls 
+round 10 slot 1: status=200 ttft=75.436 total=76.71 tool_ok=1 finish=tool_calls 
+# Concurrency bench — sim24-qwen3.5-9b-optiq
+
+| | |
+|---|---|
+| Base URL | `http://127.0.0.1:1234/v1` |
+| Role | `main-brain` |
+| Concurrency × rounds | 2 × 10 = 20 requests |
+| Target prompt tokens | 30000 (actual median 31068) |
+| Client timeout | 180 s |
+| Run | 2026-11-29T17:16:34 → 2026-11-29T17:29:25 (771 s wall) |
+| Footprint process match | `\.omlx/` |
+
+## Result
+
+| Metric | Value |
+|---|---|
+| Valid `read_file` tool calls | 18 / 20 |
+| Timeouts (client, 180 s) | 0 |
+| HTTP errors | 0 |
+| Other failures (bad/no tool call, stream error) | 2 |
+| TTFB p50 / p95 | 0.1 s / 0.1 s |
+| TTFT p50 / p95 (requests that produced a token) | 38.1 s / 76.6 s |
+| Total time p50 / p95 (successful) | 46.5 s / 78.6 s |
+| Peak footprint (sum of matched processes) | 0.0 GB |
+
+## Failures
+
+| Round | Slot | HTTP | TTFT | Total | Finish | Error |
+|---|---|---|---|---|---|---|
+| 6 | 0 | 200 | 36.845 | 44.274 | tool_calls | no valid read_file call |
+| 6 | 1 | 200 | 75.113 | 76.8 | tool_calls | no valid read_file call |
+
+Raw: `raw.tsv`, `footprint.tsv`.

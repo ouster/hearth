@@ -53,3 +53,27 @@ the Qwen reasoning parser, which fits Qwen and already runs the Nemotron
   `DRIFT … not recorded`.
 - Rule 5 still holds for every other change: these rows exist because the
   operator chose a usable default over waiting, and they say so.
+
+## Amendment 2026-11-30 — simulated bench; 32 GB alternative dropped
+
+All four rows were benched on the 64 GB host as a simulated tier:
+`HEARTH_RAM_GB` set to 32 or 24, so oMLX ran with that tier's memory guard
+(24 or 16 GB), context and slots. Not the target hardware: the M4 Max has
+more bandwidth and GPU cores, so speed is better than a 24/32 GB Mac will
+see. The guard result carries over; the speed does not. Results in
+`bench/results/2026-11-29-sim*`.
+
+| Row | Concurrency | TTFT p50 / p95 | Peak | tool-smoke |
+|---|---|---|---|---|
+| 32 GB default, Lightning 30B-A3B | c2 10/10 | 31.3 / 60.2 s | ~23 GB of 24 | pass |
+| 32 GB alternative, Qwen3.6 35B-A3B 4-bit | c1 **0/10** | — | ~23.1 GB loaded | **fail** |
+| 24 GB default, Qwen3.5-9B OptiQ | c2 18/20 | 38.1 / 76.6 s | ~12 GB of 16 | pass |
+| 24 GB alternative, Bolt E4B OptiQ | c1 10/10 | 15.1 / 15.7 s | ~13 GB of 16 | pass |
+
+The 32 GB alternative is dropped. Loaded, it holds ~23.1 GB; every prompt,
+even tool-smoke's short one, needs ~23.5 GB and the 24 GB guard refuses it.
+A real 32 GB Mac has the same guard. 32 GB now has one `main-brain` row, so
+`install-host.sh` does not ask there and `HEARTH_MAIN_ALT=1` does nothing
+(preflight warns). A replacement needs the same simulated bench first.
+`bench/tasks` 04 (long context, every doc) is past 32K and errors on every
+row, as expected at this context.

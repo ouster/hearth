@@ -1,0 +1,40 @@
+```python
+import sqlite3
+from typing import list, dict
+
+
+def search_cases(query: str, limit: int = 10) -> list[dict]:
+    db_path = "cases.db"
+    conn = None
+    try:
+        conn = sqlite3.connect(db_path)
+        cur = conn.cursor()
+        pattern = f"%{query}%"
+        cur.execute(
+            "SELECT id, citation, court, year, summary "
+            "FROM cases "
+            "WHERE LOWER(citation) LIKE LOWER(?) "
+            "   OR LOWER(summary) LIKE LOWER(?) "
+            "ORDER BY year DESC "
+            "LIMIT ?",
+            (pattern, pattern, limit),
+        )
+        rows = cur.fetchall()
+        result: list[dict] = [
+            {
+                "id": row[0],
+                "citation": row[1],
+                "court": row[2],
+                "year": row[3],
+                "summary": row[4],
+            }
+            for row in rows
+        ]
+        return result
+    except sqlite3.Error as e:
+        print(f"Database error: {e}")
+        return []
+    finally:
+        if conn:
+            conn.close()
+```

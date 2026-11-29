@@ -1,0 +1,13 @@
+# Nemotron 3.5 Lightning 30B-A3B 4-bit — 32 GB default, simulated
+
+Date: 2026-11-29. **Simulated tier on M4 Max 64 GB, not target hardware.** oMLX run with `HEARTH_RAM_GB` set, so the memory guard, context (32768) and slots are that tier's. Speed is the M4 Max's, better than a 24/32 GB Mac. Peak memory from `../2026-11-29-sim-footprint.tsv` (2 s samples, whole GB); the bench's own footprint column read 0.0 because oMLX now runs as `omlx-server` (fixed in `bench/concurrency.py`).
+
+| Check | Result |
+|---|---|
+| Concurrency c2, 30K prompts | all valid |
+| TTFT p50 / p95 | 31.3 / 60.2 s |
+| Peak | ~23 GB of the 24 GB guard — fits, little headroom |
+| tool-smoke | PASS |
+| `bench/tasks` | ran; 04 HTTP error (past 32K) |
+
+Keeps its row; now the only 32 GB row.

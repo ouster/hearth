@@ -1,0 +1,5 @@
+model	task	tokens	seconds	verdict
+main-brain	01-bash-launchd	11593	168.3	syntax-ok
+main-brain	02-python-mcp-tool	7980	114.9	syntax-ok
+main-brain	03-refactor-judgment	10893	159.9	needs-reading
+main-brain	04-long-context	0	0	error

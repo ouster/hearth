@@ -54,7 +54,7 @@ Any doc or script describing `:4000`, `:11434`, LiteLLM, virtual keys or Postgre
    Same discipline for MCP servers: client config docs (`docs/IDES.md`) and
    `docs/MCP.md`.
 
-   Live: `main-brain` (oMLX identifier, **resident on every tier**, 256K × 3 on 48 GB+, 32K on 32 / 24 GB with a default and an alternative row each (ADR 0057),
+   Live: `main-brain` (oMLX identifier, **resident on every tier**, 256K × 3 on 48 GB+, 32K on 32 / 24 GB, one row on 32 and a default plus alternative on 24 (ADR 0057),
    ADR 0046, 0048), `coding-brain` (**swap, 64 GB only**, 96K × 1, ADR 0047,
    0048 — never call it unless loaded), `deep-brain` (loaded for an `ask-deep` session; `load` is
    `beside` or `swap` per RAM tier, ADR 0020, 0028, 0031, 0032, 0047 — never
@@ -100,9 +100,9 @@ Any doc or script describing `:4000`, `:11434`, LiteLLM, virtual keys or Postgre
    64 GB host → 56 GB; 48 GB host → 40 GB. macOS's default cap (~75% of RAM)
    applies until `scripts/iogpu-wired.sh` runs. Roles are tiered by RAM
    (`min_ram` in `roles.tsv`, ADR 0032); only benched tiers have rows, except
-   the 32 GB and 24 GB `main-brain` rows (two per tier, picked by
-   `HEARTH_MAIN_ALT`, set by `install-host.sh`), which are ahead
-   of a bench on that hardware (ADR 0057). Candidates for other sizes are in
+   the 32 GB and 24 GB `main-brain` rows (one on 32; two on 24, picked by
+   `HEARTH_MAIN_ALT`, set by `install-host.sh`), benched only as a
+   simulated tier on 64 GB, not on that hardware (ADR 0057). Candidates for other sizes are in
    `docs/MODELS.md`.
    The boot resident is `main-brain` on every tier: 262144 × 3 on 48 GB and up (ADR 0046,
    0048); on 64 GB, `coding-brain` is demand-load swap (98304 × 1, ~52 GB

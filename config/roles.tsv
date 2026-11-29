@@ -28,11 +28,11 @@ coding-brain	omlx	qwen3-coder-next-4bit	98304	1	mlx-community/Qwen3-Coder-Next-4
 main-brain	omlx	qwen3.6-35b-a3b-mlx	262144	3	mlx-community/Qwen3.6-35B-A3B-OptiQ-4bit	-	resident	64
 # 48 GB: main-brain resident; no coding-brain row (it does not fit the 40 GB ceiling).
 main-brain	omlx	qwen3.6-35b-a3b-mlx	262144	3	mlx-community/Qwen3.6-35B-A3B-OptiQ-4bit	-	resident	48
-# 32 GB and 24 GB: main-brain only, unbenched on that hardware (ADR 0057).
-# Two rows per tier: the first is the default, the second the alternative
-# (HEARTH_MAIN_ALT=1, set by scripts/install-host.sh).
+# 32 GB and 24 GB: main-brain only, benched as a simulated tier on 64 GB, not
+# on that hardware (ADR 0057). 32 GB has one row. 24 GB has two: the first is
+# the default, the second the alternative (HEARTH_MAIN_ALT=1, set by
+# scripts/install-host.sh).
 main-brain	omlx	nemotron-3.5-lightning-30b-a3b-4bit	32768	2	mlx-community/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-4bit	-	resident	32
-main-brain	omlx	qwen3.6-35b-a3b-4bit	32768	1	mlx-community/Qwen3.6-35B-A3B-4bit	-	resident	32
 main-brain	omlx	qwen3.5-9b-optiq-4bit	32768	2	mlx-community/Qwen3.5-9B-OptiQ-4bit	-	resident	24
 main-brain	omlx	nemotron-3.5-bolt-e4b-optiq-4bit	32768	1	mlx-community/NVIDIA-Nemotron-3.5-Bolt-E4B-OptiQ-4bit	-	resident	24
 # 64 GB: deep-brain is Bolt (ADR 0053); 48 GB keeps Qwen3.8.

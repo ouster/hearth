@@ -1,0 +1,42 @@
+**Identified bugs:**
+
+1. **Floating-point accumulation in `total`** – The function starts with `total = 0` (a Python `float`) and adds `items[i]['price'] * items[i]['qty']`. When prices or quantities are decimal values (e.g., `0.10`, `1.99`), the product and subsequent sum are not exactly representable in binary floating-point. For example, `0.1 * 3` yields `0.30000000000000004`. This error propagates into the final total.
+
+2. **Floating-point discount subtraction compounds errors** – The discount line `total = total - (total * discount_pct / 100)` is performed in `float`. If `total` already carries accumulation error from bug 1, the subtraction can amplify it. Moreover, `discount_pct / 100` itself may not be exact (e.g., `20 / 100` is the closest `float` to `0.2`, which is not exactly `0.2`). The net discount subtracted may be slightly more or less than the intended percentage.
+
+3. **Rounding only at the end may misround due to float representation** – The function returns `round(total, 2)`. Python’s `round` uses "round half to even" (banker’s rounding). More critically, the `float` value passed to `round` might be the nearest representable `float` to the mathematical value, which can be slightly less or more. For example, `round(9.995, 2)` gives `9.99` in Python 3 because `9.995` is stored as `9.994999...`. In a billing system, this can cause a cent to be incorrectly rounded down or up.
+
+4. **No exact decimal arithmetic type used** – The entire function relies on Python `float` for all monetary calculations. `float` is fundamentally base-2, making it unsuitable for financial calculations that require exact base-10 decimal representation. The prompt explicitly references the "float-for-currency problem," and this code exemplifies it by using `float` throughout, including for the final rounded result.
+
+*What breaks and under what input:*
+- **Bug 1 & 2**: Any `items` where `price * qty` is not a dyadic rational (virtually all real-world prices like `0.10`, `1.99`) and any `discount_pct > 0`. The computed total may be off by one or more cents, and the discounted total may be mathematically incorrect.
+- **Bug 3**: When the pre-rounding total (in `float`) has a value whose rounding is ambiguous due to binary representation, or when accumulated errors push the value across a rounding boundary unexpectedly. Example: `round(10.005, 2)` can yield `10.0` or `10.01` depending on the platform.
+- **Bug 4**: All inputs, but especially visible when prices/quantities have non-dyadic decimal representations or when discount percentages result in non-integer cent values.
+
+**Corrected version:**
+
+```python
+from decimal import Decimal, ROUND_HALF_UP
+
+def apply_discount(items, discount_pct):
+    total = Decimal('0')
+    for item in items:
+        # Convert price and qty to Decimal via string to avoid
+        # floating-point representation issues inherent in float inputs.
+        price = Decimal(str(item['price']))
+        qty = Decimal(str(item['qty']))
+        total += price * qty
+    if discount_pct > 0:
+        # discount_pct is expected as a percentage (e.g., 20 for 20%).
+        # Convert via string to Decimal to avoid float issues.
+        discount_pct_dec = Decimal(str(discount_pct))
+        total = total - (total * discount_pct_dec / 100)
+    # Quantize to exactly 2 decimal places using ROUND_HALF_UP,
+    # the standard rounding mode for financial calculations.
+    return total.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+```
+
+**Key changes:**
+- All arithmetic (total accumulation, discount calculation) is performed in `decimal.Decimal`, which provides exact base-10 representation and avoids the `float`-for-currency problem entirely.
+- Inputs (`price`, `qty`, `discount_pct`) are converted to `Decimal` via `str()` first, preventing premature float conversion from corrupting the values.
+- Rounding is done with `quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)`, giving deterministic "round half up" behavior standard in billing systems, rather than Python’s default banker’s rounding.
