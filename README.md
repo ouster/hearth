@@ -970,6 +970,22 @@ bench/tasks/            fixed prompts for comparing models
 bench/results/          every bench run, committed
 ```
 
+## Examples
+
+Project showcase from this repo. Each links to a live repository:
+
+- **[recipe-app](https://github.com/ouster/recipe-app)** — Full-stack recipe app built with Next.js 16, Tailwind CSS, shadcn/ui, and Supabase. 8 curated recipes across 6 cuisines, search/filter, favorites, and a database schema with RLS policies. See [Appendix](#appendix) for the model and client that generated it.
+
+## Appendix
+
+### HW / Model / Client used for example projects
+
+| Project | Hardware | Model | Agent Client | Date |
+|---|---|---|---|---|
+| [recipe-app](https://github.com/ouster/recipe-app) | Apple Silicon Mac (local oMLX) | `main-brain` (Hearth role) | Cline | 2026-11-29 |
+
+**recipe-app** was scaffolded and iteratively built in a single Cline session on a Mac running Hearth's `main-brain` role via oMLX on `127.0.0.1:1234`. The agent scaffolded the Next.js project, installed dependencies, created the database schema, built all pages, iterated through TypeScript errors, and pushed to GitHub — all in one continuous session. No cloud model was used; inference ran entirely on local hardware.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
