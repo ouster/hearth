@@ -314,7 +314,7 @@ the host. The same "Write enables every server" trap applies.
 
 Search runs on the laptop, not through the tunnel (ADR 0045). `scripts/searxng.sh up`
 starts SearXNG on `127.0.0.1:8888`. Install the same pinned MCP server and
-point Zed, Cline, OpenCode, and Goose at `scripts/searxng-mcp.mjs`
+point Zed, Cline, OpenCode, Goose, and Kilo at `scripts/searxng-mcp.mjs`
 (`docs/MCP.md`, `docs/IDES.md`):
 
 ```bash

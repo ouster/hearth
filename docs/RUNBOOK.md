@@ -14,7 +14,7 @@ Start, stop, diagnose. oMLX serves `127.0.0.1:1234` from `~/.hearth/models`
 | Token | `~/.config/hearth/env`, mode 600 | `OMLX_HOST_TOKEN`. Scripts pass it to the server as `OMLX_API_KEY`. Optional host pin: `HEARTH_RESIDENT_OVERRIDE=<role>` (ADR 0054) |
 | Server settings | `~/.omlx/settings.json` (mode 600) | written by `scripts/omlx.sh up`: loopback, CORS off, no model fallback |
 | Remote Login (sshd) | `:22` | laptops' tunnel; their keys are `restrict`ed to `-L` `:1234` only, with `-R` denied (`scripts/client-setup.sh --update-keys` brings old keys up to date, ADR 0045) |
-| SearXNG | Podman, `:8888` | `scripts/searxng.sh` on this machine. Zed, Cline, OpenCode, Goose via `scripts/searxng-mcp.mjs` |
+| SearXNG | Podman, `:8888` | `scripts/boot.sh` runs `scripts/searxng.sh up` when Podman is up (ADR 0055). Zed, Cline, OpenCode, Goose, Kilo via `scripts/searxng-mcp.mjs` |
 
 Removed 2026-10-31: Ollama, LiteLLM, Postgres, Rapid-MLX, llmster and their
 launchd agents. Ports 4000, 5433 and 11434 should be free.

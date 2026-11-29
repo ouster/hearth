@@ -1,7 +1,7 @@
 # ADR 0045 — SearXNG stays on this machine
 
 **Date:** 2026-11-10
-**Status:** accepted 2026-11-10 by the operator. Amends ADR 0022 (laptops no longer use the host's SearXNG) and ADR 0040 (the tunnel no longer forwards it). Supersedes the ADR 0044 note that Cline has no keyword search.
+**Status:** accepted 2026-11-10 by the operator. Amends ADR 0022 (laptops no longer use the host's SearXNG) and ADR 0040 (the tunnel no longer forwards it). Supersedes the ADR 0044 note that Cline has no keyword search. Amended 2026-11-29 by ADR 0055: Podman up means boot creates SearXNG, and a client's own search may stay on.
 
 ## Context
 

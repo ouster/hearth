@@ -23,21 +23,55 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "${ROOT}/scripts/lib.sh"
-NAME="$(ai_container searxng)"
-VOLUME="$(ai_volume searxng-config)"
 IMAGE=docker.io/searxng/searxng:latest
 PORT=8888
 
+# Podman first when its API answers. Otherwise Docker. Both are optional.
+CTR=""
+if command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
+  CTR=podman
+elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  CTR=docker
+fi
+if [ -z "$CTR" ]; then
+  echo "SearXNG needs Podman or Docker, and that program has to be running."
+  echo "Both are optional. Without one, clients keep only their own search."
+  echo "Podman: brew install podman && podman machine init && podman machine start"
+  echo "Docker: start Docker Desktop, then run this script again."
+  exit 1
+fi
+if [ "$CTR" = podman ]; then
+  NAME="$(ai_container searxng)"
+  VOLUME="$(ai_volume searxng-config)"
+else
+  NAME="hearth-searxng"
+  VOLUME="hearth-searxng"
+fi
+
+ctr_volume() {
+  if [ "$CTR" = podman ]; then
+    podman volume exists "$VOLUME" 2>/dev/null || podman volume create "$VOLUME" >/dev/null
+  elif ! docker volume inspect "$VOLUME" >/dev/null 2>&1; then
+    docker volume create "$VOLUME" >/dev/null
+  fi
+}
+ctr_exists() {
+  if [ "$CTR" = podman ]; then
+    podman container exists "$NAME" 2>/dev/null
+  else
+    docker container inspect "$NAME" >/dev/null 2>&1
+  fi
+}
+
 case "${1:-status}" in
   up)
-    podman info >/dev/null 2>&1 || { echo "podman VM not running: podman machine start"; exit 1; }
-    podman volume exists "$VOLUME" 2>/dev/null || podman volume create "$VOLUME" >/dev/null
+    ctr_volume
 
-    if podman container exists "$NAME" 2>/dev/null; then
-      podman start "$NAME" >/dev/null && echo "started existing ${NAME}"
+    if ctr_exists; then
+      "$CTR" start "$NAME" >/dev/null && echo "started existing ${NAME} (${CTR})"
     else
-      # 127.0.0.1 only — Zed and the laptop tunnel, not the LAN.
-      podman run -d \
+      # 127.0.0.1 only. Not the LAN.
+      "$CTR" run -d \
         --name "$NAME" \
         --restart unless-stopped \
         -p "127.0.0.1:${PORT}:8080" \
@@ -56,12 +90,12 @@ case "${1:-status}" in
     # with no `formats:` key to patch and an existing `server:` block that a
     # naive append would duplicate, breaking the YAML. So rewrite the file
     # wholesale, carrying the generated secret_key across.
-    if podman exec "$NAME" grep -qE '^\s+- json\s*$' /etc/searxng/settings.yml 2>/dev/null; then
+    if "$CTR" exec "$NAME" grep -qE '^\s+- json\s*$' /etc/searxng/settings.yml 2>/dev/null; then
       echo "  json format already enabled"
     else
       echo "  enabling json output (SearXNG defaults to html only -> 403)"
 
-      SECRET=$(podman exec "$NAME" sh -c \
+      SECRET=$("$CTR" exec "$NAME" sh -c \
         "grep -oE 'secret_key: *\"?[^\"]+\"?' /etc/searxng/settings.yml | head -1 | sed -E 's/secret_key: *\"?([^\"]+)\"?/\1/'" 2>/dev/null)
       if [ -z "${SECRET:-}" ]; then
         SECRET=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
@@ -89,8 +123,8 @@ search:
     - html
     - json
 """ % secret)
-' "$SECRET" | podman exec -i "$NAME" sh -c 'cat > /etc/searxng/settings.yml'
-      podman restart "$NAME" >/dev/null
+' "$SECRET" | "$CTR" exec -i "$NAME" sh -c 'cat > /etc/searxng/settings.yml'
+      "$CTR" restart "$NAME" >/dev/null
       printf '  restarting'
       for _ in $(seq 1 20); do
         curl -s -m 2 -o /dev/null "http://127.0.0.1:${PORT}/" && break
@@ -99,9 +133,11 @@ search:
       echo
     fi
 
-    # Editors on this machine use the published 127.0.0.1:8888 (ADR 0045). The Podman VM
-    # cannot use that bind, so the container also joins the hearth network.
-    hearth_podman_connect "$NAME"
+    # Editors use 127.0.0.1:8888 (ADR 0045). A Podman VM also joins the
+    # hearth network. Docker publishes the port itself.
+    if [ "$CTR" = podman ]; then
+      hearth_podman_connect "$NAME"
+    fi
 
     printf 'waiting'
     for _ in $(seq 1 20); do
@@ -130,7 +166,7 @@ search:
       echo "  is rejecting a non-browser request."
       echo
       echo "  Current settings.yml:"
-      podman exec "$NAME" cat /etc/searxng/settings.yml 2>/dev/null | sed 's/^/    /'
+      "$CTR" exec "$NAME" cat /etc/searxng/settings.yml 2>/dev/null | sed 's/^/    /'
       echo
       echo "  Re-run 'scripts/searxng.sh up' to rewrite it, or edit by hand and"
       echo "  ensure BOTH of these are present:"
@@ -144,12 +180,12 @@ search:
     fi
     ;;
 
-  down)   podman stop "$NAME" >/dev/null && echo "stopped" ;;
-  status) podman ps -a --filter "name=${NAME}" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" ;;
-  logs)   podman logs -f "$NAME" ;;
+  down)   "$CTR" stop "$NAME" >/dev/null && echo "stopped" ;;
+  status) "$CTR" ps -a --filter "name=${NAME}" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" ;;
+  logs)   "$CTR" logs -f "$NAME" ;;
   destroy)
-    podman rm -f "$NAME" >/dev/null 2>&1 || true
-    podman volume rm "$VOLUME" >/dev/null 2>&1 || true
+    "$CTR" rm -f "$NAME" >/dev/null 2>&1 || true
+    "$CTR" volume rm "$VOLUME" >/dev/null 2>&1 || true
     echo "gone"
     ;;
   *) echo "usage: $0 {up|test|down|status|logs|destroy}"; exit 1 ;;

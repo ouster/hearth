@@ -83,11 +83,41 @@ scripts/install-loop-guard.sh
 
 `install-loop-guard` writes the guard for Cline, VS Code, OpenCode, and Kilo. Restart those apps after it runs.
 
-If the installer stops and asks for a host token, do the next step. Then run `scripts/install-host.sh` again.
+If the installer stops and asks for a host token, do the token step below. Then run `scripts/install-host.sh` again.
 
 ---
 
-### 6. `main-brain`, `coding-brain`, `deep-brain`
+### 6. Search is optional
+
+Podman and Docker are optional. Either one can run SearXNG on this Mac at `127.0.0.1:8888`. Skip both and the model still works.
+
+These clients already have their own search. The model may call that tool or `searxng_web_search` when both are listed.
+
+| Client | Its own search |
+|---|---|
+| Cline | Yes. The query goes to Cline |
+| OpenCode | Yes. The query goes to the vendor |
+| Kilo | Yes. The query can leave this Mac |
+| Goose | No. Only `searxng_web_search` if SearXNG is up |
+| Zed | Zed's own search goes to Zed. Local search is a separate profile |
+| VS Code | No SearXNG from this installer. Copilot search goes to GitHub |
+
+`scripts/install-host.sh` starts SearXNG when Podman or Docker is already running. If neither is running, it turns `searxng_web_search` off. The client's own search stays. Login boot does the same start. The query still leaves. Do not search from a thread that holds names, addresses, or documents.
+
+Podman:
+
+```bash
+brew install podman
+podman machine init
+podman machine start
+scripts/searxng.sh up
+```
+
+Docker: start Docker Desktop, then `scripts/searxng.sh up`.
+
+---
+
+### 7. `main-brain`, `coding-brain`, `deep-brain`
 
 | Role | Use it for | When it is loaded |
 |---|---|---|
@@ -99,7 +129,7 @@ Editors call the role name. They do not load the weights. On the host, `scripts/
 
 ---
 
-### 7. Token. OpenSSL is optional
+### 8. Token. OpenSSL is optional
 
 Local oMLX does not need TLS. You do not install OpenSSL for it. Traffic stays on `127.0.0.1`.
 
@@ -118,7 +148,7 @@ Each editor can get its own token later. See [Editors](#editors).
 
 ---
 
-### 8. Try it, then pick a client
+### 9. Try it, then pick a client
 
 Open a new terminal. Run `ask`. You are talking to `main-brain`.
 
@@ -240,7 +270,7 @@ model.
   `deep-brain` (the 48 GB tier's weights).
 - **Software.** [Homebrew](https://brew.sh), git, `jq`, oMLX, and the
   Hugging Face CLI for downloads (*Quick start* installs the last two).
-  [Podman](https://podman.io) only if you want SearXNG web search for Zed.
+  [Podman](https://podman.io) or Docker, both optional, for local search. Quick start step 6. Without either, clients keep only their own search.
 
 ## Community benches
 
@@ -622,7 +652,7 @@ Use the same OpenAI Compatible fields as Cline. Provider id `hearth`. Base URL `
 
 Skip Kilo sign-in and the Kilo Gateway. A Gateway login can send a later call off this Mac. Log out of it, or pin the main model, the small model, and the subagent model to `main-brain`.
 
-On the host, `scripts/omlx.sh sub-key add kilo-<machine>`. On a laptop, start `ai-tunnel` first. Run `scripts/install-loop-guard.sh` once if you have not already. Restart Kilo. It loads `~/.config/kilo/plugin/hearth-loop-guard.js`. This repo also has `.kilo/plugin/hearth-loop-guard.js`. `KILO_PURE=1` skips that plugin.
+On the host, `scripts/omlx.sh sub-key add kilo-<machine>`. On a laptop, start `ai-tunnel` first. Run `scripts/install-loop-guard.sh` once if you have not already. `scripts/install-host.sh` lists `searxng_web_search` in `~/.config/kilo/kilo.json` when Podman or Docker is running, and turns it off when neither is. Kilo's own search stays. The model can call either tool. Restart Kilo. It loads `~/.config/kilo/plugin/hearth-loop-guard.js`. This repo also has `.kilo/plugin/hearth-loop-guard.js`. `KILO_PURE=1` skips that plugin.
 
 A live Kilo session has not been checked on this host. The three checks under **Check any client** still apply.
 

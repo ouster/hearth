@@ -454,9 +454,9 @@ README → *Cline* has the field table. Extra detail here:
 3. **Settings → General:** clear "Allow error and usage reporting". It is
    on by default. The docs say it excludes code and prompts, but it still
    sends usage data.
-4. **Web search is the local SearXNG MCP, not Cline's.** In
-   `~/.cline/data/settings/global-settings.json` set
-   `tools.web_search.enabled` to false. In
+4. **Web search.** Cline's own search may stay on. It sends the query to
+   Cline. Local search is a second tool, `searxng_web_search`, from
+   `scripts/searxng-mcp.mjs` (ADR 0045, 0055). In
    `~/.cline/data/globalState.json`, `autoApprovalSettings.actions.useBrowser`
    and `useMcp` stay false, so the browser and each MCP call ask first.
    `~/.cline/data/settings/cline_mcp_settings.json` starts
@@ -507,15 +507,15 @@ exact hook stdin field names on the installed versions, and VS Code's
    work inside the hearth checkout. The plugin shells out to
    `loop-guard.sh --format opencode` and throws on deny.
 6. OpenCode reads `AGENTS.md` (project and `~/.config/opencode/AGENTS.md`).
-7. **Web search is the local SearXNG MCP** (ADR 0045). In the same config,
-   set `"websearch": false`. Add the server and these permissions. Checked
-   against the OpenCode docs on 2026-11-10: `websearch: false` removes the
-   vendor tool; `webfetch` is a separate permission; servers live under
-   `mcp.servers`; `codemode: false` puts the tool on the native list.
+7. **Web search.** OpenCode's own search may stay on. It sends the query
+   to the vendor. Local search is `searxng_web_search` (ADR 0045, 0055).
+   Add the server and these permissions. Checked
+   against the OpenCode docs on 2026-11-10: servers live under
+   `mcp.servers`. `codemode: false` puts the tool on the native list.
+   `webfetch` is a separate permission from search.
 
 ```jsonc
 {
-  "websearch": false,
   "mcp": {
     "servers": {
       "searxng": {
@@ -527,7 +527,6 @@ exact hook stdin field names on the installed versions, and VS Code's
   },
   "permissions": [
     { "action": "webfetch", "resource": "*", "effect": "deny" },
-    { "action": "websearch", "resource": "*", "effect": "deny" },
     { "action": "searxng_*", "resource": "*", "effect": "ask" }
   ]
 }
@@ -544,6 +543,27 @@ editor checks in the README before treating the trial as passed.
 
 T3 Code is deferred: it can orchestrate OpenCode from a phone, but its
 FAQ rejects local models (read 2026-11-09). See `docs/MOBILE.md`.
+
+### Kilo
+
+Kilo's own search stays on. The model can call that tool or
+`searxng_web_search`. `scripts/install-host.sh` sets the local tool on
+only when Podman or Docker is running. It sets `enabled` to false when
+neither is. Restart Kilo after that. A `kilo.jsonc` file is not
+rewritten. Paste this block yourself. Do not set `SEARXNG_URL`.
+Checked against the Kilo MCP docs on 2026-11-29.
+
+```json
+{
+  "mcp": {
+    "searxng": {
+      "type": "local",
+      "command": ["/opt/homebrew/bin/node", "/path/to/hearth/scripts/searxng-mcp.mjs"],
+      "enabled": true
+    }
+  }
+}
+```
 
 ### Goose
 

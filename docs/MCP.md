@@ -15,7 +15,7 @@ for that egress.
 
 | Server | Transport | Egress | Tools | Clients |
 |---|---|---|---|---|
-| `searxng` | stdio | this machine's SearXNG `127.0.0.1:8888` → public search engines | 1 of 4, via `scripts/searxng-mcp.mjs` | Zed `web` and `write-web`; Cline, OpenCode, Goose (ADR 0022, 0029, 0045) |
+| `searxng` | stdio | this machine's SearXNG `127.0.0.1:8888` → public search engines | 1 of 4, via `scripts/searxng-mcp.mjs` | Zed `web` and `write-web`; Cline, OpenCode, Goose, Kilo (ADR 0022, 0029, 0045, 0055) |
 
 ## Worked example: auslaw (not installed)
 
@@ -176,9 +176,9 @@ call is the other gate. Write and Ask have neither. An agent on Write +
 search can exfiltrate personal information by searching with text it read
 from a file. See `docs/ROUTING.md`.
 
-Cline, OpenCode, and Goose on that same machine start the wrapper
+Cline, OpenCode, Goose, and Kilo on that same machine start the wrapper
 (`docs/IDES.md`). Cline cannot hide a tool in its MCP settings, which is why
-the wrapper exists. OpenCode denies `webfetch` and sets `websearch` to false.
+the wrapper exists. OpenCode denies `webfetch`. Its own web search may stay on.
 Goose lists `searxng_web_search` in `available_tools`. Each search asks first.
 Do not point any of them at Gemini for a thread that can search.
 

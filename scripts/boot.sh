@@ -40,46 +40,51 @@ if [ -n "$wan" ]; then
   rc=1
 fi
 
-# ---------------------------------------------------------------- podman
-PODMAN="$(command -v podman 2>/dev/null || true)"
-if [ -z "$PODMAN" ]; then
-  log "podman not installed — skipping SearXNG"
-else
-  if ! "$PODMAN" info >/dev/null 2>&1; then
+# ---------------------------------------------------------------- search
+# Podman or Docker. Neither is required. A missing runtime leaves local
+# search off. Client search stays as the client set it (ADR 0055).
+search_up=0
+if command -v podman >/dev/null 2>&1; then
+  if ! podman info >/dev/null 2>&1; then
     log "starting podman machine"
-    "$PODMAN" machine start >/dev/null 2>&1 || true
+    podman machine start >/dev/null 2>&1 || true
   fi
   ready=0
   for _ in $(seq 1 60); do
-    "$PODMAN" info >/dev/null 2>&1 && { ready=1; break; }
+    podman info >/dev/null 2>&1 && { ready=1; break; }
     sleep 1
   done
-  if [ "$ready" -ne 1 ]; then
-    log "podman API unreachable — skipping containers"
-    rc=1
-  else
-    c="$(ai_container searxng)"
-    if ! "$PODMAN" container exists "$c" 2>/dev/null; then
-      log "${c}: not created (scripts/searxng.sh up)"
-    elif [ "$("$PODMAN" inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = "true" ]; then
-      log "${c}: running"
-    elif "$PODMAN" start "$c" >/dev/null 2>&1; then
-      log "${c}: started"
+  if [ "$ready" -eq 1 ]; then
+    if "${ROOT}/scripts/searxng.sh" up; then
+      log "SearXNG on 127.0.0.1:8888"
+      search_up=1
     else
-      log "${c}: FAILED to start"
+      log "FAILED: scripts/searxng.sh up"
       rc=1
     fi
     c="$(ai_container webui)"
-    if "$PODMAN" container exists "$c" 2>/dev/null \
-      && [ "$("$PODMAN" inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = "true" ]; then
-      if "$PODMAN" stop "$c" >/dev/null 2>&1; then
+    if podman container exists "$c" 2>/dev/null \
+      && [ "$(podman inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = "true" ]; then
+      if podman stop "$c" >/dev/null 2>&1; then
         log "${c}: stopped (Open WebUI removed, ADR 0044)"
       else
         log "${c}: FAILED to stop"
         rc=1
       fi
     fi
+  else
+    log "podman API unreachable"
   fi
+fi
+if [ "$search_up" -eq 0 ] && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  if "${ROOT}/scripts/searxng.sh" up; then
+    log "SearXNG on 127.0.0.1:8888"
+  else
+    log "FAILED: scripts/searxng.sh up"
+    rc=1
+  fi
+elif [ "$search_up" -eq 0 ] && ! command -v podman >/dev/null 2>&1 && ! command -v docker >/dev/null 2>&1; then
+  log "no Podman or Docker — local search stays off"
 fi
 
 [ "$rc" -eq 0 ] && log "up" || log "finished with failures"

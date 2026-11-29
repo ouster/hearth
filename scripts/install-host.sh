@@ -142,18 +142,192 @@ if [ "$CHECK" -eq 1 ]; then
     && ok "autostart installed" || todo "autostart not installed"
 fi
 
-# 7. GPU wired limit (sudo — printed, never run).
+# 7. Local search is optional. Podman or Docker. If neither API answers,
+#    turn searxng_web_search off. Each client's own search stays (ADR 0055).
+SEARCH_ON=0
+if command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
+  SEARCH_ON=1
+elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  SEARCH_ON=1
+fi
+if [ "$SEARCH_ON" -eq 0 ]; then
+  ok "local search off (no running Podman or Docker). Client search is unchanged"
+elif [ "$CHECK" -eq 1 ]; then
+  c="hearth-searxng"
+  running=0
+  if command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
+    c="$(ai_container searxng)"
+    [ "$(podman inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = "true" ] && running=1
+  fi
+  if [ "$running" -eq 0 ] && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    [ "$(docker inspect -f '{{.State.Running}}' hearth-searxng 2>/dev/null)" = "true" ] && running=1
+  fi
+  if [ "$running" -eq 1 ]; then
+    ok "SearXNG running on 127.0.0.1:8888"
+  else
+    todo "search: scripts/searxng.sh up"
+  fi
+else
+  "${ROOT}/scripts/searxng.sh" up >/dev/null \
+    && ok "SearXNG on 127.0.0.1:8888" \
+    || todo "search: scripts/searxng.sh up failed"
+fi
+
+# 8. Advertise searxng_web_search only while a runtime is up. Plain JSON
+#    only. A jsonc file is left alone.
+kilo_cfg="${HOME}/.config/kilo/kilo.json"
+kilo_jsonc="${HOME}/.config/kilo/kilo.jsonc"
+kilo_script="${ROOT}/scripts/searxng-mcp.mjs"
+cline_cfg="${HOME}/.cline/data/settings/cline_mcp_settings.json"
+opencode_cfg="${HOME}/.config/opencode/opencode.json"
+goose_cfg="${HOME}/.config/goose/config.yaml"
+if [ -f "$kilo_jsonc" ] && [ ! -f "$kilo_cfg" ]; then
+  todo "Kilo search: ${kilo_jsonc/#$HOME/~} is not plain JSON. Add the searxng block from docs/IDES.md"
+elif [ "$CHECK" -eq 1 ]; then
+  if [ "$SEARCH_ON" -eq 1 ]; then
+    ok "local search tool will be on for clients that list it"
+  else
+    ok "local search tool will be off until Podman or Docker is running"
+  fi
+else
+  mkdir -p "${HOME}/.config/kilo" || todo "Kilo search: could not create ~/.config/kilo"
+  if python3 - "$SEARCH_ON" "$kilo_cfg" "$cline_cfg" "$opencode_cfg" "$goose_cfg" "/opt/homebrew/bin/node" "$kilo_script" <<'PY'
+import json, os, sys
+enabled = sys.argv[1] == "1"
+kilo, cline, opencode, goose, node, script = sys.argv[2:]
+
+def load(path):
+    with open(path) as f:
+        return json.load(f)
+
+def save(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+    os.chmod(path, 0o600)
+
+if os.path.exists(kilo):
+    try:
+        data = load(kilo)
+    except Exception:
+        sys.exit(3)
+else:
+    data = {}
+if not isinstance(data, dict):
+    sys.exit(3)
+mcp = data.get("mcp")
+if not isinstance(mcp, dict):
+    mcp = {}
+mcp["searxng"] = {
+    "type": "local",
+    "command": [node, script],
+    "enabled": enabled,
+}
+data["mcp"] = mcp
+save(kilo, data)
+
+def patch_json(path, apply):
+    if not os.path.isfile(path):
+        return
+    try:
+        data = load(path)
+    except Exception:
+        sys.stderr.write("skip plain-JSON edit: %s\n" % os.path.basename(path))
+        return
+    if not isinstance(data, dict):
+        return
+    if apply(data):
+        save(path, data)
+
+def patch_cline(data):
+    servers = data.get("mcpServers")
+    if not isinstance(servers, dict) or "searxng" not in servers:
+        return False
+    entry = servers["searxng"]
+    if not isinstance(entry, dict):
+        return False
+    entry["disabled"] = not enabled
+    return True
+
+def patch_opencode(data):
+    mcp = data.get("mcp")
+    if not isinstance(mcp, dict):
+        return False
+    servers = mcp.get("servers")
+    if isinstance(servers, dict) and isinstance(servers.get("searxng"), dict):
+        servers["searxng"]["enabled"] = enabled
+        return True
+    if isinstance(mcp.get("searxng"), dict):
+        mcp["searxng"]["enabled"] = enabled
+        return True
+    return False
+
+patch_json(cline, patch_cline)
+patch_json(opencode, patch_opencode)
+
+if os.path.isfile(goose):
+    with open(goose) as f:
+        lines = f.read().splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        if line.strip() == "searxng:":
+            start = i
+            break
+    if start is not None:
+        indent = len(lines[start]) - len(lines[start].lstrip())
+        end = len(lines)
+        for j in range(start + 1, len(lines)):
+            raw = lines[j]
+            if raw.strip() and (len(raw) - len(raw.lstrip())) <= indent:
+                end = j
+                break
+        flag = "enabled: true" if enabled else "enabled: false"
+        replaced = False
+        for j in range(start + 1, end):
+            if lines[j].strip().startswith("enabled:"):
+                pad = lines[j][:len(lines[j]) - len(lines[j].lstrip())]
+                lines[j] = pad + flag
+                replaced = True
+                break
+        if not replaced:
+            lines.insert(start + 1, (" " * (indent + 2)) + flag)
+        tmp = goose + ".tmp"
+        with open(tmp, "w") as f:
+            f.write("\n".join(lines) + "\n")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, goose)
+PY
+  then
+    if [ "$SEARCH_ON" -eq 1 ]; then
+      ok "searxng_web_search on. Clients may still use their own search"
+    else
+      ok "searxng_web_search off. Clients keep their own search"
+    fi
+  else
+    kilo_rc=$?
+    if [ "$kilo_rc" -eq 3 ]; then
+      todo "Kilo search: ${kilo_cfg/#$HOME/~} is not plain JSON. Add the searxng block from docs/IDES.md"
+    else
+      todo "Kilo search: could not write ${kilo_cfg/#$HOME/~}"
+    fi
+  fi
+fi
+
+# 9. GPU wired limit (sudo — printed, never run).
 want=$(( $(hearth_gpu_ceiling_gb) * 1024 ))
 have=$(sysctl -n iogpu.wired_limit_mb 2>/dev/null || echo 0)
 [ "$have" = "$want" ] && ok "iogpu.wired_limit_mb ${have}" \
   || todo "iogpu.wired_limit_mb ${have}, want ${want}: run scripts/iogpu-wired.sh (asks for your password)"
 
-# 8. Pins (D4). Re-record only after a re-bench (rule 6).
+# 10. Pins (D4). Re-record only after a re-bench (rule 6).
 [ "$missing" -eq 0 ] && { "${ROOT}/scripts/pin-digests.sh" --check >/dev/null 2>&1 \
   && ok "weights match pins/digests.tsv" \
   || todo "weights differ from pins/digests.tsv — scripts/pin-digests.sh --check; re-record only after a re-bench (rule 6)"; }
 
-# 9. Proof.
+# 11. Proof.
 if [ "$rc" -eq 0 ]; then
   "${ROOT}/scripts/preflight.sh" >/dev/null 2>&1 && ok "preflight passes" || todo "preflight: run scripts/preflight.sh and fix each FAIL"
   "${ROOT}/scripts/healthcheck.sh" >/dev/null 2>&1 && ok "healthcheck passes" || todo "healthcheck: run scripts/healthcheck.sh"
