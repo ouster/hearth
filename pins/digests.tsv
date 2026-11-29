@@ -6,3 +6,7 @@ coding-brain	qwen3-coder-next-4bit	mlx-community/Qwen3-Coder-Next-4bit	60	448559
 main-brain	qwen3.6-35b-a3b-mlx	mlx-community/Qwen3.6-35B-A3B-OptiQ-4bit	56	24024523385	1795242463	56cef3f8323eb166af7196b8520d9e7189664d81495e45caac675460c8f9f86d	2026-11-27
 deep-brain	nemotron-bolt-74b-a9b-4bit	nativ-community/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-4bit	105	43165582220	1795238103	40bca27dac7ce48860d4539944bc4cdf8444cc2d8d21e386e26e0e382a127884	2026-11-27
 edit-brain	sweep-next-edit-1.5b-mlx-8bit	hearth/sweep-next-edit-1.5B-MLX-8bit	7	1538662431	1794004091	fa87c475b61dc11675d57a7e2dc116a56d165ef265b55ac9f80bc8b9670f547e	2026-11-27
+main-brain	nemotron-3.5-lightning-30b-a3b-4bit	mlx-community/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-4bit	39	17792588564	1795921738	44debda52069fb9e13e18780395ee3cde941e3ab4476ca6001d310d9ba70973e	2026-11-29
+main-brain	qwen3.5-9b-optiq-4bit	mlx-community/Qwen3.5-9B-OptiQ-4bit	54	8218098978	1795921514	fd6c3452f9dff543aa4745b2b454d8d612a08a0089d82b18b1e2d2690c76431e	2026-11-29
+main-brain	nemotron-3.5-bolt-e4b-optiq-4bit	mlx-community/NVIDIA-Nemotron-3.5-Bolt-E4B-OptiQ-4bit	45	7518908322	1795921581	895a356b5123d0d9ac8f1e6bc45677dfcef60bf7000150114e7d98bdb7534bc8	2026-11-29
+main-brain	qwen3.6-35b-a3b-4bit	mlx-community/Qwen3.6-35B-A3B-4bit	54	20429174167	1795921916	e4f9c5ea2e1a60927f45b31c51b1d77dff472a4094e8296492acd51a462144a2	2026-11-29

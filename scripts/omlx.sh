@@ -29,9 +29,11 @@ LABEL="com.hearth.omlx"
 PLIST="${HOME}/Library/LaunchAgents/${LABEL}.plist"
 SETTINGS="${OMLX_HOME}/settings.json"
 # Guard and hot cache follow installed RAM (ADR 0031): 56 GB / 8 GB on a
-# 64 GB host, 40 GB / 4 GB on 48 GB. The SSD cache is disk, not RAM.
+# 64 GB host, 40 GB / 4 GB on 48 GB, 2 GB under 48 (ADR 0057). The SSD
+# cache is disk, not RAM.
 GUARD_GB="$(hearth_gpu_ceiling_gb)" || { echo "omlx: cannot read hw.memsize" >&2; exit 2; }
-if [ "$(hearth_ram_gb)" -ge 64 ]; then HOT_CACHE="8GB"; else HOT_CACHE="4GB"; fi
+ram_gb="$(hearth_ram_gb)"
+if [ "$ram_gb" -ge 64 ]; then HOT_CACHE="8GB"; elif [ "$ram_gb" -ge 48 ]; then HOT_CACHE="4GB"; else HOT_CACHE="2GB"; fi
 SSD_CACHE="20GB"
 CMD="${1:-status}"
 

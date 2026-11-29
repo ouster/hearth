@@ -5,6 +5,8 @@
 #
 #   scripts/install-host.sh --check    # report, change nothing
 #   scripts/install-host.sh            # do what can be done, report the rest
+#   scripts/install-host.sh --main default|alt
+#                                      # 24 and 32 GB: which main-brain (ADR 0057)
 #
 # Never reads a token. You type secrets in your own terminal; this script
 # only checks file modes. Steps that need sudo (scripts/iogpu-wired.sh) are
@@ -20,18 +22,71 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "${ROOT}/scripts/lib.sh"
 
 CHECK=0
-case "${1:-}" in
-  --check) CHECK=1 ;;
-  "") ;;
-  -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
-  *) echo "usage: $0 [--check]"; exit 2 ;;
-esac
+MAIN_PICK=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) CHECK=1 ;;
+    --main) MAIN_PICK="${2:-}"; shift ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    *) echo "usage: $0 [--check] [--main default|alt]"; exit 2 ;;
+  esac
+  shift
+done
+case "$MAIN_PICK" in ""|default|alt) ;; *) echo "usage: --main default|alt"; exit 2 ;; esac
 
 rc=0
 ok()   { printf 'ok      %s\n' "$1"; }
 todo() { printf 'TODO    %s\n' "$1"; rc=1; }
 stop() { printf 'STOP    %s\n' "$1"; exit 1; }
 mode_ok() { [ -f "$1" ] && [ "$(ls -l "$1" | cut -c5-10)" = "------" ] && [ -s "$1" ]; }
+# Name match only: the token's value is never read here.
+has_env_name() { [ -f "$HEARTH_ENV" ] && grep -qE "^[[:space:]]*(export[[:space:]]+)?$1=" "$HEARTH_ENV"; }
+# Set one non-secret NAME=VALUE in the env file, keeping every other line.
+# Atomic and mode 600, the same as the file the token step writes.
+set_env_value() {
+  /usr/bin/python3 -I - "$HEARTH_ENV" "$1" "$2" <<'PYSET'
+import os, sys
+path, name, value = sys.argv[1:4]
+keep = []
+if os.path.exists(path):
+    with open(path) as f:
+        for line in f.read().splitlines():
+            bare = line.strip()
+            if bare.startswith("export "):
+                bare = bare[7:].lstrip()
+            if not bare.startswith(name + "="):
+                keep.append(line)
+keep.append("%s=%s" % (name, value))
+os.makedirs(os.path.dirname(path), exist_ok=True)
+tmp = path + ".tmp"
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w") as f:
+    f.write("\n".join(keep) + "\n")
+os.replace(tmp, path)
+os.chmod(path, 0o600)
+PYSET
+}
+# The Hugging Face CLI: on PATH, or in a Hearth venv.
+find_hf() {
+  local c
+  for c in "$(command -v hf 2>/dev/null)" "$(command -v huggingface-cli 2>/dev/null)" "${HOME}"/.hearth/venvs/*/bin/hf; do
+    [ -n "$c" ] && [ -x "$c" ] && { printf '%s\n' "$c"; return 0; }
+  done
+  return 1
+}
+# "revision<TAB>size" for a weights path, from its Live row in docs/MODELS.md.
+models_row() {
+  /usr/bin/python3 -I - "${ROOT}/docs/MODELS.md" "$1" <<'PYROW'
+import re, sys
+md, weights = sys.argv[1:3]
+for line in open(md, encoding="utf-8"):
+    if "](https://huggingface.co/%s)" % weights in line:
+        cells = [c.strip() for c in line.split("|")]
+        rev = re.search(r"@ `([0-9a-f]{7,40})`", line)
+        print("%s\t%s" % (rev.group(1) if rev else "", cells[4] if len(cells) > 4 else "?"))
+        break
+PYROW
+}
 
 # The largest *Candidates by RAM* shortlist row at or below this machine.
 # Read from docs/MODELS.md so this file does not name a model (rule 1).
@@ -82,10 +137,44 @@ ok "127.0.0.1:1234 is not held by a client tunnel"
 ram=$(hearth_ram_gb) || { echo "could not run: cannot read RAM"; exit 2; }
 roles=$(hearth_resolved_roles | awk -F'\t' '$2 == "omlx"')
 if printf '%s\n' "$roles" | awk -F'\t' '$8 == "resident" && $1 !~ /edit/' | grep -q .; then
-  ok "${ram} GB RAM: benched resident chat role, ceiling $(hearth_gpu_ceiling_gb) GB"
+  ok "${ram} GB RAM: resident chat role found, ceiling $(hearth_gpu_ceiling_gb) GB"
 else
   suggest_unbenched "$ram"
   stop "${ram} GB RAM has no benched resident chat role. The suggestion above is not installed. A row needs bench/tasks and scripts/concurrency-bench.sh on this hardware first (rule 5)."
+fi
+
+# 2b. 24 and 32 GB offer two main-brain rows (ADR 0057). Ask once, record
+#     HEARTH_MAIN_ALT=0|1 in the env file; --main changes it later.
+main_opts=$(hearth_all_rows | awk -F'\t' -v ram="$ram" '
+  $1 == "main-brain" && $9 != "-" && $9 + 0 <= ram + 0 {
+    if ($9 + 0 > top) { top = $9 + 0; n = 0 }
+    if ($9 + 0 == top) { n++; o[n] = $3 " (" $5 " at once, " $4 " tokens each)" }
+  }
+  END { if (n >= 2) { print "1\t" o[1]; print "2\t" o[2] } }')
+if [ -n "$main_opts" ]; then
+  opt1=$(printf '%s\n' "$main_opts" | awk -F'\t' '$1 == 1 {print $2}')
+  opt2=$(printf '%s\n' "$main_opts" | awk -F'\t' '$1 == 2 {print $2}')
+  pick=""
+  case "$MAIN_PICK" in default) pick=0 ;; alt) pick=1 ;; esac
+  if [ -z "$pick" ] && ! has_env_name HEARTH_MAIN_ALT && [ "$CHECK" -eq 0 ] && [ -t 0 ]; then
+    echo "This RAM tier has two main-brain choices (ADR 0057):"
+    echo "  1) ${opt1}  — default"
+    echo "  2) ${opt2}"
+    printf 'Which one? [1/2] '
+    read -r ans || ans=1
+    case "$ans" in 2) pick=1 ;; *) pick=0 ;; esac
+  fi
+  if [ -n "$pick" ] && [ "$CHECK" -eq 0 ]; then
+    set_env_value HEARTH_MAIN_ALT "$pick" || todo "could not record HEARTH_MAIN_ALT in ${HEARTH_ENV/#$HOME/~}"
+  fi
+  [ -n "$pick" ] || pick="$(_hearth_env_file_val HEARTH_MAIN_ALT)"
+  HEARTH_MAIN_ALT="${pick:-0}"; export HEARTH_MAIN_ALT
+  if [ "$HEARTH_MAIN_ALT" = "1" ]; then
+    ok "main-brain: ${opt2} (alternative; scripts/install-host.sh --main default to switch)"
+  else
+    ok "main-brain: ${opt1} (default; scripts/install-host.sh --main alt to switch)"
+  fi
+  roles=$(hearth_resolved_roles | awk -F'\t' '$2 == "omlx"')
 fi
 
 # 3. oMLX installed (README → Install oMLX).
@@ -108,16 +197,38 @@ while IFS="$(printf '\t')" read -r role _b _k _c _s weights _d load; do
   elif [ "$load" = beside ] || [ "$load" = swap ]; then
     printf 'skip    %s: not installed (optional; ask-deep needs ~/.hearth/models/%s — docs/MODELS.md)\n' "$role" "$weights"
   else
-    todo "${role}: no weights at ~/.hearth/models/${weights} — source and revision in docs/MODELS.md"
-    missing=1
+    # Resident weights missing: offer the pinned revision from docs/MODELS.md.
+    got=0
+    info=$(models_row "$weights"); rev="${info%%	*}"; size="${info#*	}"
+    hf_bin=$(find_hf || true)
+    if [ "$CHECK" -eq 0 ] && [ -t 0 ] && [ -n "$hf_bin" ] && [ -n "$rev" ]; then
+      printf 'Download %s @ %s (%s) from Hugging Face into ~/.hearth/models? [Y/n] ' "$weights" "$(printf '%s' "$rev" | cut -c1-7)" "$size"
+      read -r ans || ans=n
+      case "$ans" in
+        n|N) ;;
+        *) if "$hf_bin" download "$weights" --revision "$rev" --local-dir "${HOME}/.hearth/models/${weights}"; then
+             ok "${role}: downloaded ${weights}"; got=1
+           else
+             todo "${role}: download of ${weights} failed — see the output above"
+           fi ;;
+      esac
+    fi
+    if [ "$got" -eq 0 ]; then
+      if [ -z "$hf_bin" ]; then
+        todo "${role}: no weights at ~/.hearth/models/${weights}, and no Hugging Face CLI — README step 4"
+      else
+        todo "${role}: no weights at ~/.hearth/models/${weights} — source and revision in docs/MODELS.md"
+      fi
+      missing=1
+    fi
   fi
 done <<EOF
 $roles
 EOF
 
 # 5. Host token: presence and mode only.
-if mode_ok "$HEARTH_ENV"; then
-  ok "${HEARTH_ENV/#$HOME/~} present, mode 600"
+if mode_ok "$HEARTH_ENV" && has_env_name OMLX_HOST_TOKEN; then
+  ok "${HEARTH_ENV/#$HOME/~} holds OMLX_HOST_TOKEN, mode 600"
 else
   todo "host token: in your own terminal, docs/RUNBOOK.md → First-time setup step 2 (writes ${HEARTH_ENV/#$HOME/~}, mode 600)"
 fi

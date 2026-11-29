@@ -37,21 +37,31 @@ Other install paths are in [Install oMLX](#install-omlx).
 
 ---
 
-### 3. Default model for your RAM
+### 3. Download the model for your RAM
 
-Use the **Live** rows in [`docs/MODELS.md`](docs/MODELS.md). Match the row to your RAM. Download that default. Do not pick a weight from memory.
+Hearth has a `main-brain` sized for each Mac. Find your RAM, then download that row. Every model comes from [Hugging Face](https://huggingface.co). The exact repo and revision for each row are in the [**Live** table in `docs/MODELS.md`](docs/MODELS.md#live--omlx-adr-0026), and each one links to its download page. Step 4 has the command.
 
-| RAM | Download this | Optional, same file |
-|---|---|---|
-| 64 GB | `main-brain` | `coding-brain`, `deep-brain` |
-| 48 GB | `main-brain` | `deep-brain`. No `coding-brain` on this tier |
-| Under 48 GB | nothing yet | `scripts/install-host.sh` prints a candidate and stops. That line is not a role |
+Not sure how much RAM you have? Apple menu → **About This Mac** → Memory.
 
-`main-brain` is the one that stays loaded. The other two are optional.
+| Your RAM | Download first | Size | How `main-brain` runs | Add later if you want |
+|---|---|---|---|---|
+| 64 GB or more | `main-brain` (64 GB row) | 22 GB | 3 requests at once, 256K context each | `coding-brain` (42 GB), `deep-brain` (40 GB) |
+| 48 GB | `main-brain` (48 GB row) | 22 GB | 3 at once, 256K each | `deep-brain` (16 GB) |
+| 32 GB | `main-brain`: default 17.8 GB, or alternative 20.4 GB | 17.8 or 20.4 GB | Default: 2 at once, 32K each. Alternative (stronger at code): 1 at a time, 32K | — |
+| 24 GB | `main-brain`: default 8.2 GB, or alternative 7.5 GB | 8.2 or 7.5 GB | Default: 2 at once, 32K each. Alternative: 1 at a time, 32K | — |
+| Under 24 GB | nothing | — | Use another Mac's brain over the tunnel ([Laptops](#laptops)) | — |
+
+On 32 GB and 24 GB, `scripts/install-host.sh` asks which of the two you want, and offers to download it at the pinned revision. Change it later with `scripts/install-host.sh --main default` or `--main alt`.
+
+Start with `main-brain` alone. It stays loaded, and every editor and `ask` call it. The others are swapped in when you ask for them, so you can download them later.
+
+On 32 GB and 24 GB, set each editor's `main-brain` context to `32768` instead of the 256K shown under [Editors](#editors). A longer prompt is refused, not cut short.
+
+The 64 GB row is benched on 64 GB hardware. The 48 GB row has run short turns on 48 GB. The 32 GB and 24 GB rows are sized from their weights and the models' cache needs, but have not yet run on a Mac that size (ADR 0057). On those Macs, `scripts/omlx.sh bench` after step 5 is that first bench. Commit its result under `bench/results/`.
 
 Newer weights are under **Candidates by RAM** in the same file. Try one in the oMLX app if you want. It is not a Hearth role until a bench on your Mac says it wins.
 
-You need Apple Silicon. A tested host has 48 GB or more. Free disk space is the **Size** column in that Live table.
+You need Apple Silicon. Free disk space is the **Size** column above.
 
 ---
 
@@ -178,7 +188,7 @@ Reference. The quick start above is the path for a new host. A laptop that only 
 ## What you get
 
 - **A coding model on hardware you own.** `main-brain` stays loaded
-  (256K × 3) on every host and serves agents in Cline, Kilo, VS Code,
+  on every host (256K × 3 on 48 GB and up, 32K on 24 and 32 GB) and serves agents in Cline, Kilo, VS Code,
   OpenCode, JetBrains IDEs, Zed and aider (ADR 0048). On a 64 GB host,
   `coding-brain` (96K × 1) can take its place for a session.
 - **A bigger model when you need one (optional).** `ask-deep` loads
@@ -215,8 +225,8 @@ Reference. The quick start above is the path for a new host. A laptop that only 
 | tunnel | An SSH connection that makes the host's oMLX appear at `127.0.0.1` on the laptop, so it is never open on the network |
 | token | A password every request must carry. Each laptop and editor gets its own, so you can cancel one without touching the others |
 | RAM tier | Settings tested for one memory size. 8 GB is always held back for macOS and your apps |
-| context, 96K / 256K | How much text a role reads at once. `main-brain` is 256K. `coding-brain` is 96K. `deep-brain` is 96K on 64 GB and 64K on 48 GB |
-| slots | How many requests the model works on at the same time (3 under `main-brain`, 1 under `coding-brain`) |
+| context, 96K / 256K | How much text a role reads at once. `main-brain` is 256K on 48 GB and up, 32K on 24 and 32 GB. `coding-brain` is 96K. `deep-brain` is 96K on 64 GB and 64K on 48 GB |
+| slots | How many requests the model works on at the same time (`main-brain`: 3 on 48 GB and up; 2 for the default on 32 and 24 GB, 1 for the alternative; `coding-brain`: 1) |
 | aider | A terminal coding assistant. `ask`, `coding-brain` and `ask-deep` start it |
 | ADR | A short decision record in [`docs/decisions/`](docs/decisions/). "ADR 0040" is number 40 |
 
@@ -229,7 +239,7 @@ tunnel, or both (ADR 0040).
 |---|---|---|---|
 | Address | `127.0.0.1:1234` | `127.0.0.1:1235` on a dual machine; `:1234` on a plain laptop | Gemini |
 | Commands | `ask`, `ask-deep`; `coding-brain` on 64 GB | `ask-remote`, `coding-brain-remote`, `ask-deep-remote` (no suffix on a plain laptop) | `ask-cloud` |
-| Needs | 24 GB RAM or more; 48 GB tested (*Before you start*) | network, host awake | laptop's own key |
+| Needs | 24 GB RAM or more (*Before you start*) | network, host awake | laptop's own key |
 | Works offline | yes | no | no |
 | Sensitive code | yes | yes: your hardware, your tunnel | **never** |
 | Cost to this machine | about 34 GB on a short turn, 40 GB measured for a 200k prompt, plus battery and heat | almost none | none |
@@ -244,22 +254,21 @@ model.
 
 - **A Mac with Apple Silicon** (M1 or later).
 - **Memory.** Hearth holds back 8 GB for macOS and your apps, so a brain
-  needs at least 24 GB of RAM. Only 48 GB and up is tested today:
+  needs at least 24 GB of RAM:
 
   | RAM (usable) | Resident | Swap | State |
   |---|---|---|---|
   | 64 GB (56) | `main-brain` 256K × 3 | `coding-brain` 96K × 1; `deep-brain` 96K | **tested**: reference host (ADR 0048) |
   | 48 GB (40) | `main-brain` 256K × 3 | `deep-brain` 64K | **tested** on short turns; not yet benched on 48 GB hardware. No `coding-brain` (40 GB ceiling) |
-  | 32 GB (24) | ~26B MoE, ~4B active, 1 slot | dense 27B, swaps in | candidate, not tested |
-  | 24 GB (16) | dense ~12B, 1 slot | none | candidate, not tested |
+  | 32 GB (24) | `main-brain` 32K × 2 (30B MoE, 3B active), or 32K × 1 (35B MoE, 3B active) | none | not yet run on 32 GB (ADR 0057) |
+  | 24 GB (16) | `main-brain` 32K × 2 (dense 9B), or 32K × 1 (small MoE) | none | not yet run on 24 GB (ADR 0057) |
   | under 24 GB | none: use another host (*Laptops*) | — | — |
 
-  On 24 or 32 GB, `scripts/install-host.sh` prints the suggested model and
-  stops. A tier gets settings only after it is benched on that hardware
-  (rule 5). Which models these are, with measurements and sources:
-  [`docs/MODELS.md`](docs/MODELS.md) → *Candidates by RAM*.
-- **Disk.** About 25 GB free for `main-brain`, about 40 GB with
-  `deep-brain` (the 48 GB tier's weights).
+  The first 24 GB or 32 GB Mac to run `scripts/omlx.sh bench` benches that
+  row. Which models these are, with measurements and download links:
+  [`docs/MODELS.md`](docs/MODELS.md) → *Live* and *Tiers*.
+- **Disk.** The **Size** column in Quick start step 3: 9 to 22 GB for
+  `main-brain`, more for the optional roles.
 - **Software.** [Homebrew](https://brew.sh), git, `jq`, oMLX, and the
   Hugging Face CLI for downloads (*Quick start* installs the last two).
   [Podman](https://podman.io) or Docker, both optional, for SearXNG. Quick start step 6. Without either, a client's own search still works. Goose and Zed's local search profile need SearXNG.
@@ -824,7 +833,7 @@ Both are your own hardware, so both are brains (rule 3). To convert a laptop:
 2. in a new shell, `ai-tunnel-stop && ai-tunnel-install`, which moves the
    tunnel to 1235
 3. `brew services stop omlx`, if a brew-run oMLX serves `edit-brain` on 8000
-4. `scripts/install-host.sh`. Under 48 GB it prints the matching candidate from `docs/MODELS.md` and stops. That line is not installed; a row waits on a bench on this machine (rule 5)
+4. `scripts/install-host.sh`. It serves the `main-brain` row for this machine's RAM (24 GB and up). Under 24 GB it prints a suggestion and stops
 5. `client/edit-model.sh laptop-up`, to serve `edit-brain` from the new oMLX
 
 ## How it works

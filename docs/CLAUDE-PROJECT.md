@@ -42,7 +42,7 @@ is the only path that calls a cloud API, and it calls Gemini directly.
 
 Models are addressed by ROLE, never by vendor model name:
 
-  main-brain              resident local agent on every host (256K × 3)
+  main-brain              resident local agent on every host (256K × 3; 32K on 24/32 GB)
   coding-brain            64 GB hosts only (96K × 1); swaps main-brain out
   deep-brain              slow, careful local model; loaded per ask-deep session
   edit-brain              editor edit prediction on a laptop's own oMLX only
@@ -128,7 +128,7 @@ config/roles.tsv and docs/MODELS.md. Nowhere else. Generated copies
 
 The ceiling is installed RAM minus 8 GB (ADR 0031): 56 GB on a 64 GB host,
 40 GB on a 48 GB host.
-main-brain is resident at 262144 × 3 on every tier; on 64 GB, coding-brain
+main-brain is resident on every tier: 262144 × 3 on 48 GB and up, 32768 on 32 and 24 GB, default × 2 or alternative × 1 (ADR 0057); on 64 GB, coding-brain
 (98304 × 1) is swap (ADR 0046, 0048). deep-brain is 98304 on 64 GB (ADR 0053) and 65536 on 48 GB, and swaps the current agent out (ADR 0033, 0047).
 coding-brain never shares RAM with main-brain or deep-brain. Say when a suggestion won't fit.
 ```
