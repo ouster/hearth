@@ -25,7 +25,8 @@ own search on as well.
   Podman, Docker, or skip. Skip is not a failed install. `--check` and a
   non-interactive run do not install either.
 - `scripts/searxng.sh up` pulls the official image
-  `docker.io/searxng/searxng:latest` and writes `settings.yml` into the
+  `docker.io/searxng/searxng`, pinned by digest in the script
+  (amended 2026-11-29; was `:latest`), and writes `settings.yml` into the
   container volume. There is no separate SearXNG config package.
 - `scripts/install-host.sh` sets `searxng` in `~/.config/kilo/kilo.json`
   to `enabled` true or false with that runtime. It writes the VS Code

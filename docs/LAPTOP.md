@@ -312,7 +312,7 @@ the host. The same "Write enables every server" trap applies.
 
 ## Web search on the laptop
 
-Search runs on the laptop, not through the tunnel (ADR 0045). The host being up does not make the laptop search. `scripts/install-host.sh` asks for Podman or Docker only when neither is installed. It starts a stopped engine, pulls `docker.io/searxng/searxng:latest`, writes `settings.yml`, installs the pinned MCP server, and writes the tool for Kilo and VS Code. Re-run it on the laptop after pulling.
+Search runs on the laptop, not through the tunnel (ADR 0045). The host being up does not make the laptop search. `scripts/install-host.sh` asks for Podman or Docker only when neither is installed. It starts a stopped engine, pulls `docker.io/searxng/searxng` at the digest pinned in `scripts/searxng.sh`, writes `settings.yml`, installs the pinned MCP server, and writes the tool for Kilo and VS Code. Re-run it on the laptop after pulling.
 
 The same pinned server, if you install it by hand:
 

@@ -23,7 +23,10 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "${ROOT}/scripts/lib.sh"
-IMAGE=docker.io/searxng/searxng:latest
+# Pinned by digest: the multi-arch index behind :latest, read 2026-11-29.
+# To update: read the new digest, re-run the search check, change this line.
+# An existing container keeps its image until it is removed and re-created.
+IMAGE=docker.io/searxng/searxng@sha256:cf1291dbfb8f21585ebbaeb2665d5ecd10431c62cbbcf6503301f362a9c3f6db
 PORT=8888
 
 # Podman first when its API answers. Otherwise Docker. Both are optional.

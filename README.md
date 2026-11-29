@@ -102,7 +102,7 @@ OpenCode can use SearXNG. So can Cline, Kilo, Goose, Zed, and VS Code. The model
 | Zed | Yes. The query goes to Zed | Yes, on the local search profile |
 | VS Code | Copilot search goes to GitHub | Yes. `scripts/install-host.sh` writes the tool |
 
-`scripts/install-host.sh` detects Podman and Docker. If neither is installed, it asks you to install Podman, Docker, or skip. If one is already installed, it does not ask. It then pulls the official image `docker.io/searxng/searxng:latest` and writes `settings.yml` in the container. There is no separate config file to install. If you skip, it turns `searxng_web_search` off. Own search stays. Login boot starts an engine that is already installed. The query still leaves. Do not search from a thread that holds names, addresses, or documents.
+`scripts/install-host.sh` detects Podman and Docker. If neither is installed, it asks you to install Podman, Docker, or skip. If one is already installed, it does not ask. It then pulls the official image `docker.io/searxng/searxng`, pinned by digest in `scripts/searxng.sh`, and writes `settings.yml` in the container. There is no separate config file to install. If you skip, it turns `searxng_web_search` off. Own search stays. Login boot starts an engine that is already installed. The query still leaves. Do not search from a thread that holds names, addresses, or documents.
 
 ---
 
@@ -945,8 +945,10 @@ removed gateway (`:4000`, `:11434`, LiteLLM); never read
 
 ## Security notes
 
-- Web search via SearXNG is opt-in per message. The **search query leaves**
-  even when the model stays local. See `docs/ROUTING.md`.
+- SearXNG search is on whenever Podman or Docker runs, and the model
+  decides when to call it (ADR 0055). The **search query leaves** even when
+  the model stays local. A thread that holds names, addresses, or documents
+  needs search off. See `docs/ROUTING.md`.
 - `docs/MCP.md` includes a worked example of confining networked tools to a
   named Zed profile; the example server is not installed.
 - Prompt-injection / agent containment: `docs/THREAT-MODEL.md`, ADR 0007.

@@ -213,26 +213,29 @@ function ask       { Invoke-HearthAider @args }
 function main-brain { Invoke-HearthAider @args }   # ADR 0039, alongside ask
 function ask-arch  { Invoke-HearthAider --architect --editor-model openai/main-brain @args }
 
-# deep-brain (ADR 0020): must already be loaded on the host. An unloaded role
-# would be answered by main-brain without saying so, so refuse unless listed.
-function ask-deep {
+# A swap role for one aider session (coding-brain, deep-brain). A laptop
+# cannot change what the host has loaded (ADR 0052) and cannot see it either:
+# oMLX lists every role in /v1/models, loaded or not. So ask, as the bash
+# client does. While a swap role is in, main-brain on that host has no model.
+function Invoke-HearthSwapAider([string]$Role) {
     if (-not (Connect-HearthTunnel)) { return }
+    Write-Host "$Role must already be loaded on the host. There: scripts/demand-load.sh $Role up" -ForegroundColor Yellow
+    $yn = Read-Host "Is it loaded? [y/N]"
+    if ($yn -notmatch '^[yY]$') { return }
     $k = Get-HearthSecret ".hearth-key"; if (-not $k) { return }
-    $ids = (Invoke-RestMethod -TimeoutSec 8 -Uri "$($script:HearthUrl)/models" -Headers @{ Authorization = "Bearer $k" }).data.id
-    if ($ids -notcontains "deep-brain") {
-        Write-Host "deep-brain is not loaded on the host. On the host: scripts/demand-load.sh deep-brain up (a 48 GB host swaps out main-brain; ... down brings it back)" -ForegroundColor Yellow
-        return
-    }
     $prevBase = $env:OPENAI_API_BASE
     $prevKey = $env:OPENAI_API_KEY
     $env:OPENAI_API_BASE = $script:HearthUrl; $env:OPENAI_API_KEY = $k
-    try { aider --model openai/deep-brain --weak-model openai/deep-brain @args }
+    # weak-model is the same role: the resident is not loaded to answer it.
+    try { aider --model "openai/$Role" --weak-model "openai/$Role" @args }
     finally {
         Restore-HearthEnv OPENAI_API_KEY $prevKey
         Restore-HearthEnv OPENAI_API_BASE $prevBase
     }
 }
-function deep-brain { ask-deep @args }   # ADR 0039, alongside ask-deep
+function coding-brain { Invoke-HearthSwapAider coding-brain @args }   # 64 GB host only (ADR 0047, 0048)
+function ask-deep     { Invoke-HearthSwapAider deep-brain @args }     # ADR 0020
+function deep-brain   { ask-deep @args }   # ADR 0039, alongside ask-deep
 
 # The only command that leaves for the cloud, with THIS machine's own key.
 function ask-cloud {

@@ -70,14 +70,30 @@ function forward(line) {
 
 const fromClient = createInterface({ input: process.stdin });
 fromClient.on("line", (line) => {
+  if (!line.trim()) return;
   let msg;
   try {
     msg = JSON.parse(line);
   } catch {
-    forward(line);
+    // Never pass a line the filter could not read: the child might.
+    reply({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32700, message: "parse error" },
+    });
     return;
   }
-  if (msg && msg.method === "tools/call") {
+  // One request per line. A batch (array) would carry calls past the
+  // check below, so refuse it whole.
+  if (!msg || typeof msg !== "object" || Array.isArray(msg)) {
+    reply({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32600, message: "batch or non-object requests are refused" },
+    });
+    return;
+  }
+  if (msg.method === "tools/call") {
     const name = msg.params && msg.params.name;
     if (name !== ALLOWED) {
       reply({

@@ -88,10 +88,14 @@ was removed (ADR 0044).
 | "What changed in the 2026 API spec?" | Anything quoting a name, address, or account figure |
 | Framework and API questions | Anything you would not type into Google |
 
-Web search is opt-in per conversation. Leave it off by default. An agent that
-can read files can place personal information from those files into the next
-query, and that query leaves. A thread that already holds names, addresses,
-or documents should not have search on.
+Search is on whenever Podman or Docker runs (ADR 0055).
+`scripts/install-host.sh` turns `searxng_web_search` on in Kilo and VS Code
+then, and the model decides when to call it. A client's own search also
+stays on. An agent that can read files can put personal information from
+those files into the next query, and that query leaves. For a thread that
+holds names, addresses, or documents, stop Podman or Docker and re-run
+`scripts/install-host.sh` (search goes off), or use a client or profile
+that asks before each tool call.
 
 Zed follows the same rule on two profiles (ADR 0022, 0029). **Web** sends
 `searxng_web_search` to public engines, has no file tools, and stays on
@@ -99,8 +103,10 @@ Zed follows the same rule on two profiles (ADR 0022, 0029). **Web** sends
 a thread on `main-brain` or `deep-brain` can search and can read files into
 the query. Each tool call asks first (`confirm`). Write and Ask do not
 include SearXNG, or Zed's built-in `fetch` and `search_web`. Cline, OpenCode,
-and Goose ask before the same tool and have their own web search off
-(`docs/IDES.md`). `docs/MCP.md` uses the former legal-research profile as a
+and Goose ask before the same tool when set up as `docs/IDES.md` says.
+VS Code asks too (`chat.tools.global.autoApprove: false`). Kilo has not been
+checked. Each client's own web search stays on (ADR 0055) and sends the
+query to that vendor. `docs/MCP.md` uses the former legal-research profile as a
 setup example; it is not installed.
 
 ## No fallbacks

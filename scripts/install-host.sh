@@ -144,14 +144,14 @@ fi
 
 # 7. Local search is optional. Podman or Docker. Ask only when neither
 #    binary is installed. A stopped Podman machine is started, the same as
-#    boot. searxng.sh up then pulls docker.io/searxng/searxng:latest and
+#    boot. searxng.sh up then pulls the official SearXNG image, pinned by digest, and
 #    writes settings.yml. If neither API answers, turn searxng_web_search
 #    off. Each client's own search stays (ADR 0055).
 if ! command -v podman >/dev/null 2>&1 && ! command -v docker >/dev/null 2>&1; then
   if [ "$CHECK" -eq 1 ] || [ ! -t 0 ]; then
     echo "        Podman and Docker are not installed. Run this script in a terminal to choose one."
   else
-    echo "Local search uses the official image docker.io/searxng/searxng:latest."
+    echo "Local search uses the official image docker.io/searxng/searxng, pinned by digest in scripts/searxng.sh."
     echo "It needs Podman or Docker. Neither is installed. Skip and clients keep their own search."
     printf 'Install Podman, Docker, or skip? [p/d/s] '
     read -r choice || choice=s

@@ -115,7 +115,7 @@ it landed*, which is knowable.
 | 1 | **aider** | files you `/add`, vendored deps, cloned repos, sample data | edit source, run commands, reach the network | **high** |
 | 2 | **Zed agents** | same, plus tool results. Write and Ask have `fetch` and `search_web` off. **Web** is search only. **Write + search** has Write's tools and `searxng_web_search` (ADR 0029) | edit or read in Write; send the query out from Web or Write + search. Write + search can put file text into that query. `confirm` is the gate | **high** |
 | 3 | **untrusted MCP** | fetched docs / tools from a server not in `docs/MCP.md` | depends entirely on what the MCP exposes | unknown |
-| 4 | **SearXNG** | arbitrary web pages; the query text leaves | Zed's `web` profile can search and cannot read files. **Write + search**, and Cline, OpenCode, and Goose, can read files and search in one thread. SearXNG has no login, so any process on this machine can send a query. The tunnel does not publish it (ADR 0045) | medium |
+| 4 | **SearXNG** | arbitrary web pages; the query text leaves | Zed's `web` profile can search and cannot read files. **Write + search**, and Cline, OpenCode, Goose, Kilo, and VS Code, can read files and search in one thread. Kilo and VS Code get the tool on whenever Podman or Docker runs (ADR 0055). SearXNG has no login, so any process on this machine can send a query. The tunnel does not publish it (ADR 0045) | medium |
 
 **Surface 3 is a server that is not registered in `docs/MCP.md`.** The live
 web-search MCP server is registered there, with the tool it exposes written
@@ -125,7 +125,9 @@ server. Anything else is still unknown.
 **Surface 4.** The Zed `web` profile can search and cannot read files.
 **Write + search** can do both, so a file the agent reads can leave as the
 query. `confirm` on each tool call is the gate: the query text is on screen
-before it is sent. SearXNG does not keep a log of successful queries.
+before it is sent. The same holds in Cline, OpenCode, Goose, and VS Code
+when they ask before each tool. Kilo's approval for MCP tools has not been
+checked, so treat a Kilo thread with file access as able to search unasked. SearXNG does not keep a log of successful queries.
 `podman logs hearth-searxng` shows a query only when an upstream engine logs
 an error. Open WebUI was removed (ADR 0044). Putting that chat page back,
 with tools on, would make it surface 1 with a web feed attached.

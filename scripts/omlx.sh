@@ -172,12 +172,16 @@ path = os.environ["OMLX_SETTINGS"]
 model_dir = os.environ["OMLX_MODEL_DIR"]
 doc = {}
 if os.path.isfile(path):
+    # A file that does not parse is never replaced: it holds sub-keys and
+    # app prefs. Stop and let the operator repair or move it.
     try:
-        loaded = json.load(open(path))
-        if isinstance(loaded, dict):
-            doc = loaded
-    except ValueError:
-        doc = {}
+        with open(path) as f:
+            loaded = json.load(f)
+    except ValueError as e:
+        raise SystemExit("omlx: %s is not valid JSON (%s). Fix or move it, then re-run. Nothing was written." % (path, e))
+    if not isinstance(loaded, dict):
+        raise SystemExit("omlx: %s is not a JSON object. Fix or move it, then re-run. Nothing was written." % path)
+    doc = loaded
 
 def ens(key):
     cur = doc.get(key)
@@ -239,9 +243,24 @@ if not isinstance(subs, list):
 if "version" not in doc:
     doc["version"] = "1.0"
 
-with open(path, "w") as f:
-    json.dump(doc, f, indent=2)
-    f.write("\n")
+# Atomic: write a mode-600 temp file beside it, then rename. A crash leaves
+# the old file whole, and the key is never in a world-readable file.
+tmp = path + ".tmp"
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+try:
+    with os.fdopen(fd, "w") as f:
+        json.dump(doc, f, indent=2)
+        f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+except BaseException:
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    raise
 os.chmod(path, 0o600)
 PY
 }
