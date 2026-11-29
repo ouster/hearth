@@ -245,11 +245,9 @@ if ep is not None:
     elif prov == "open_ai_compatible_api" and local and oac.get("model") in edit | {"edit-brain"}:
         print("ok     edit_predictions: %s at %s" % (oac.get("model"), url))
     elif prov == "zed":
-        print("DRIFT  edit_predictions: paid Zed Zeta — cursor text leaves the machine (rule 3); keep \"none\" or laptop edit-brain unless the buffer is non-sensitive (docs/IDES.md)")
-        rc = max(rc, 1)
+        print("ok     edit_predictions: paid Zed Zeta — cursor text leaves the machine (ADR 0056)")
     else:
-        print("DRIFT  edit_predictions: provider %r — set \"none\", laptop edit-brain, or knowingly enable paid Zeta (docs/IDES.md)" % prov)
-        rc = max(rc, 1)
+        print("ok     edit_predictions: provider %r — your choice; the text leaves if that provider is cloud (ADR 0056)" % prov)
 
 if not check and new != text:
     shutil.copy2(zed, zed + ".zed-sync.bak")

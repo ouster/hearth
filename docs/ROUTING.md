@@ -2,9 +2,12 @@
 
 The decision table. When in doubt, local.
 
-## What must stay local
+## What stays local unless you choose otherwise
 
-Route to `*-brain` roles (oMLX, `:1234`), always:
+`:1234` is always local (ADR 0056). A client cloud provider is a separate
+choice. The prompt you send to that provider leaves the machine.
+
+Keep these on a brain unless you decide to send them:
 
 - Any repo or path you have flagged as holding sensitive or private data
 - Names, addresses, contact details, financial figures, ID documents
@@ -44,17 +47,17 @@ in a different way:
 | Path | Can it leave the host? | Why |
 |---|---|---|
 | Anything to `127.0.0.1:1234` | **no** | oMLX holds only local models |
-| Zed on this host | **no** model egress | no cloud language-model provider (D3). Edit prediction stays `"none"` or laptop `edit-brain`; paid Zed Zeta (`"provider": "zed"`) is cloud and trips `zed-sync --check` (ADR 0033). Tool egress: SearXNG in the `web` and `write-web` profiles. Write and Ask have `fetch` and `search_web` off |
+| Zed on this host | **only if you pick a cloud provider** | Default is `hearth/main-brain`. A cloud provider or paid Zed Zeta sends text out. `zed-sync --check` allows that choice (ADR 0033, 0056). Tool egress: SearXNG in the `web` and `write-web` profiles. Write and Ask have `fetch` and `search_web` off |
 | `ask`, `ask-*` on the host | **no** | point at `:1234` with the host token. There is no host `ask-cloud`: the host holds no cloud key (ADR 0038) |
 | `ask-cloud` on a laptop | **yes** | the only command with a provider key, the laptop's own; it is explicit by name |
 | Sandboxed agents | **no** | egress allowed to `127.0.0.1:1234` only |
 | SearXNG, from Zed Web or Write + search | query: **yes** | the model stays on `:1234`. The query leaves from this machine's ISP address, with no browser cookie and no signed-in search account. See below |
-| VS Code, Cline, OpenCode, Goose | chat/agent model: **no** if set up per `docs/IDES.md`. Completions: **yes, to GitHub** (VS Code) | Custom Endpoint / OpenAI Compatible at `:1234` only. Copilot inline completions (ghost text) and next edit suggestions are **allowed** and send the text around the cursor to GitHub (ADR 0041) — except in a repo flagged sensitive, which turns both off in its own `.vscode/settings.json` (`scripts/vscode-check.sh --show-sensitive`, checked by `--workspace DIR`). Copilot code search stays off. Cline's `web_search` / `web_fetch` and OpenCode's `websearch` stay off. Keyword search is this machine's SearXNG (ADR 0045) |
+| VS Code, Cline, OpenCode, Goose, Kilo | chat/agent model: **only if you pick a cloud provider**. Completions: **yes, to GitHub** (VS Code) | Default is `:1234`. A cloud provider in the client sends that prompt out (ADR 0056). Copilot inline completions and next edit suggestions send the text around the cursor to GitHub (ADR 0041). A repo can turn both off with `scripts/vscode-check.sh --show-sensitive`. Copilot code search stays off. A client's own web search may stay on. Keyword search is also this machine's SearXNG, including VS Code (ADR 0045, 0056) |
 
-What is lost against the gateway: on a laptop, nothing refuses a cloud
-request you make on purpose. Choosing `ask-cloud` on sensitive work is not
-stopped — it is only made explicit. On the host it cannot happen at all:
-there is no cloud key to use (ADR 0038).
+What is lost against the gateway: nothing refuses a cloud request you make
+on purpose in a client. Choosing that provider on sensitive work is not
+stopped. It is only made explicit. On the host, `ask` still cannot do it:
+there is no cloud key for oMLX (ADR 0038).
 
 **Never add a cloud model to oMLX**, and never give a remote backend an
 `omlx` row in `config/roles.tsv`. That single rule is what makes `:1234`
@@ -62,7 +65,7 @@ safe for anything.
 
 ## Web search punctures the boundary
 
-Zed, Cline, OpenCode, and Goose search through SearXNG on this machine
+Zed, Cline, OpenCode, Goose, Kilo, and VS Code search through SearXNG on this machine
 (`scripts/searxng.sh`, `scripts/searxng-mcp.mjs`, ADR 0022, 0029, 0045). The
 model, the conversation and the files stay here. **The search query does not.**
 

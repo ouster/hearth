@@ -12,7 +12,8 @@
 # failed. A repo flagged sensitive must turn both off in its own
 # .vscode/settings.json; --workspace fails if it does not.
 # Still fails on: Copilot code search on, telemetry not off, tool calls
-# auto-approved, or a chat model endpoint other than 127.0.0.1 / localhost.
+# auto-approved. A non-loopback chat endpoint or a non-role model id is a
+# warning. That provider is the operator's choice (ADR 0056).
 #
 # Exit 0 clean, 1 a setting breaks the host rules, 2 could not run.
 
@@ -199,7 +200,7 @@ else:
         if re.match(r"^http://(127\.0\.0\.1|localhost)(:\d+)?(/|$)", u):
             ok("endpoint %s" % u)
         else:
-            bad("endpoint %s is not loopback — no remote model in host VS Code (rule 3)" % u)
+            warn("endpoint %s is not loopback — a cloud model; that call leaves the machine (ADR 0056)" % u)
     raw = open(models_path).read()
     if re.search(r'"apiKey"\s*:\s*"(?!\$\{)[^"]+"', raw):
         mode = os.stat(models_path).st_mode & 0o777
@@ -216,7 +217,7 @@ else:
             ok("%s also listed (swap; demand-load before picking)" % swap)
     bad_ids = [i for i in ids if i not in ("coding-brain", "main-brain", "deep-brain")]
     if bad_ids:
-        bad("non-role model id(s) %s — roles only (rule 1)" % ", ".join(bad_ids))
+        warn("non-role model id(s) %s — a cloud model id; that call leaves the machine (ADR 0056)" % ", ".join(bad_ids))
     elif ids:
         ok("no non-role model ids")
 

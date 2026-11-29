@@ -23,9 +23,10 @@ own search on as well.
 - Neither runtime is installed for you. The quick start says how. If
   neither is running, local search stays off and is not a failed install.
 - `scripts/install-host.sh` sets `searxng` in `~/.config/kilo/kilo.json`
-  to `enabled` true or false with that runtime. It also flips an existing
-  SearXNG entry in Cline, OpenCode, and Goose. It does not create those
-  three. No `SEARXNG_URL`.
+  to `enabled` true or false with that runtime. It writes the VS Code
+  entry the same way (ADR 0056). It also flips an existing SearXNG entry
+  in Cline, OpenCode, and Goose. It does not create those three. No
+  `SEARXNG_URL`.
 - The model may call either tool. A client's own search stays on. That
   tool sends the query to the vendor. SearXNG sends it from this machine.
 

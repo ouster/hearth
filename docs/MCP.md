@@ -15,7 +15,7 @@ for that egress.
 
 | Server | Transport | Egress | Tools | Clients |
 |---|---|---|---|---|
-| `searxng` | stdio | this machine's SearXNG `127.0.0.1:8888` → public search engines | 1 of 4, via `scripts/searxng-mcp.mjs` | Zed `web` and `write-web`; Cline, OpenCode, Goose, Kilo (ADR 0022, 0029, 0045, 0055) |
+| `searxng` | stdio | this machine's SearXNG `127.0.0.1:8888` → public search engines | 1 of 4, via `scripts/searxng-mcp.mjs` | Zed `web` and `write-web`; Cline, OpenCode, Goose, Kilo, VS Code (ADR 0022, 0029, 0045, 0055, 0056) |
 
 ## Worked example: auslaw (not installed)
 
@@ -127,8 +127,8 @@ belonged to another home directory and no longer exists here.
    that exactly those seven tools appear. Write and Ask must show none.
 
 Switching to Research is the deliberate act of saying that the query may go
-to AustLII. Keep the profile on `hearth/main-brain`; host Zed has no cloud
-provider. The query can carry personal information the agent has just read.
+to AustLII. The default profile model is `hearth/main-brain`. A cloud model
+on that thread sends the result to the vendor (ADR 0056). The query can carry personal information the agent has just read.
 Send it only when that is intended.
 
 ## searxng
@@ -176,11 +176,12 @@ call is the other gate. Write and Ask have neither. An agent on Write +
 search can exfiltrate personal information by searching with text it read
 from a file. See `docs/ROUTING.md`.
 
-Cline, OpenCode, Goose, and Kilo on that same machine start the wrapper
+Cline, OpenCode, Goose, Kilo, and VS Code on that same machine start the wrapper
 (`docs/IDES.md`). Cline cannot hide a tool in its MCP settings, which is why
 the wrapper exists. OpenCode denies `webfetch`. Its own web search may stay on.
-Goose lists `searxng_web_search` in `available_tools`. Each search asks first.
-Do not point any of them at Gemini for a thread that can search.
+Goose lists `searxng_web_search` in `available_tools`. VS Code lists that one
+tool in `tools`. Each search asks first. A cloud model on a thread that can
+search sends the result to the vendor.
 
 SearXNG has no authentication. Any process on this machine can POST a query
 to `127.0.0.1:8888`. A process on another machine cannot: the tunnel does not
@@ -192,11 +193,9 @@ forward the port, and new keys cannot `permitopen` it.
 (`enable_all_context_servers: true` in Zed 1.26); host settings redefine
 Write with it `false`. SearXNG is on in `web` and `write-web` only.
 
-**No cloud model alongside a networked tool.** Tool output re-enters the
-prompt. Host Zed has no cloud provider (D3). Web stays on `hearth/main-brain`.
-Write + search sets no model, so the thread stays on `main-brain` or
-`deep-brain`. A laptop may have a Gemini provider for other work; neither
-search profile is switched to it.
+**A cloud model on a search thread is your choice.** Tool output re-enters
+the prompt, so that model sends the result to the vendor (ADR 0056). The
+Web profile default stays `hearth/main-brain`. Write + search sets no model.
 
 **Ask before each call.** `agent.tool_permissions.default` is `confirm`.
 

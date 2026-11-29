@@ -181,6 +181,8 @@ kilo_script="${ROOT}/scripts/searxng-mcp.mjs"
 cline_cfg="${HOME}/.cline/data/settings/cline_mcp_settings.json"
 opencode_cfg="${HOME}/.config/opencode/opencode.json"
 goose_cfg="${HOME}/.config/goose/config.yaml"
+vscode_user="${HOME}/Library/Application Support/Code/User/mcp.json"
+vscode_copilot="${HOME}/.copilot/mcp-config.json"
 if [ -f "$kilo_jsonc" ] && [ ! -f "$kilo_cfg" ]; then
   todo "Kilo search: ${kilo_jsonc/#$HOME/~} is not plain JSON. Add the searxng block from docs/IDES.md"
 elif [ "$CHECK" -eq 1 ]; then
@@ -191,10 +193,10 @@ elif [ "$CHECK" -eq 1 ]; then
   fi
 else
   mkdir -p "${HOME}/.config/kilo" || todo "Kilo search: could not create ~/.config/kilo"
-  if python3 - "$SEARCH_ON" "$kilo_cfg" "$cline_cfg" "$opencode_cfg" "$goose_cfg" "/opt/homebrew/bin/node" "$kilo_script" <<'PY'
+  if python3 - "$SEARCH_ON" "$kilo_cfg" "$cline_cfg" "$opencode_cfg" "$goose_cfg" "$vscode_user" "$vscode_copilot" "/opt/homebrew/bin/node" "$kilo_script" <<'PY'
 import json, os, sys
 enabled = sys.argv[1] == "1"
-kilo, cline, opencode, goose, node, script = sys.argv[2:]
+kilo, cline, opencode, goose, vscode_user, vscode_copilot, node, script = sys.argv[2:]
 
 def load(path):
     with open(path) as f:
@@ -299,12 +301,46 @@ if os.path.isfile(goose):
             f.write("\n".join(lines) + "\n")
         os.chmod(tmp, 0o600)
         os.replace(tmp, goose)
+
+def upsert_stdio(path, key):
+    if os.path.isfile(path):
+        try:
+            data = load(path)
+        except Exception:
+            sys.stderr.write("skip plain-JSON edit: %s\n" % os.path.basename(path))
+            return
+        if not isinstance(data, dict):
+            return
+    else:
+        if not enabled:
+            return
+        data = {}
+    bucket = data.get(key)
+    if not isinstance(bucket, dict):
+        bucket = {}
+    if enabled:
+        bucket["searxng"] = {
+            "type": "stdio",
+            "command": node,
+            "args": [script],
+            "tools": ["searxng_web_search"],
+        }
+    elif "searxng" in bucket:
+        del bucket["searxng"]
+    else:
+        return
+    data[key] = bucket
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    save(path, data)
+
+upsert_stdio(vscode_user, "servers")
+upsert_stdio(vscode_copilot, "mcpServers")
 PY
   then
     if [ "$SEARCH_ON" -eq 1 ]; then
-      ok "searxng_web_search on. Clients may still use their own search"
+      ok "searxng_web_search on for Kilo and VS Code. Other clients keep an entry you already added"
     else
-      ok "searxng_web_search off. Clients keep their own search"
+      ok "searxng_web_search off for Kilo and VS Code. Other clients keep their own search"
     fi
   else
     kilo_rc=$?

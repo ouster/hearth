@@ -72,14 +72,14 @@ Any doc or script describing `:4000`, `:11434`, LiteLLM, virtual keys or Postgre
    (`gemini` or another named cloud backend). A change that would let `:1234`
    reach a remote model is a bug.
 
-3. **Privacy is structural.** Sensitive private data, PII, credentials, and any repo or
-   path the operator has flagged as sensitive goes to `*-brain` only. A brain
-   is a model on hardware the person owns, reached on loopback or through their
-   own tunnel (ADR 0037, 0039) — never a cloud model. That is
-   enforced by placement — `:1234` holds only local models, the host holds no cloud key
-   (only a laptop's `ask-cloud` does, ADR 0038), sandboxed agents can reach `127.0.0.1:1234` and nothing
-   else — not by key scope. Refuse to write code or config that could route that
-   class of data to a cloud endpoint, including adding a cloud provider to host Zed.
+3. **Privacy is a choice** (ADR 0056). `:1234` holds only local models, and the
+   host holds no cloud key (only a laptop's `ask-cloud` does, ADR 0038), so a
+   prompt sent to oMLX cannot reach a cloud model. A client may also have a
+   cloud provider. Picking it sends that prompt to the vendor. Sensitive
+   private data, PII, credentials, and a repo the operator has flagged stay
+   on a `*-brain` unless the operator chooses a cloud provider for that
+   work. Do not add a remote backend to oMLX. Do not refuse a cloud provider
+   in a client.
 
 4. **Your model knowledge is stale.** Before asserting a price, context window,
    benchmark, or that a model exists — search, and give the date of what you found.

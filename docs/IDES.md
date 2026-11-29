@@ -85,7 +85,7 @@ agent, inline assistant, commit message, thread summary, compaction,
 subagent — defaults to `hearth/main-brain` (ADR 0048). List `deep-brain`
 too, and `coding-brain` on a 64 GB host; their `display_name` says to
 demand-load first.
-**No cloud provider on this host (D3)**: cloud is a laptop's `ask-cloud` (ADR 0038).
+A cloud provider in Zed is your choice (ADR 0056). The default stays `hearth/main-brain`. `ask-cloud` remains a laptop command (ADR 0038).
 
 ```json
 {
@@ -320,9 +320,10 @@ must be up (`ai-tunnel`).
 3. **Assign the model by hand.** Models from an OpenAI-compatible endpoint
    are not assigned to features automatically. Pick `main-brain` for chat
    and each feature you use. Demand-load before `coding-brain` or `deep-brain`.
-4. **Offline mode on** for sensitive repos, and no cloud provider or JetBrains
-   AI subscription model on the host (rule 3). A feature with no local model
-   assigned may use JetBrains' cloud if a subscription is signed in.
+4. **Offline mode** is the privacy option for a repo. A cloud provider or a
+   JetBrains AI subscription model is your choice (ADR 0056). A feature with
+   no local model assigned may use JetBrains' cloud if a subscription is
+   signed in.
 
 Not verified against oMLX: whether Test Connection passes oMLX's token check,
 and whether Junie uses a local provider from the IDE or only from Junie CLI.
@@ -353,8 +354,8 @@ adding a TLS proxy in front of `:1234`.
 
 On trial beside Zed for agent work, with a loop guard Zed cannot have.
 Each defaults to `main-brain` at `127.0.0.1:1234` with its own sub-key: on
-the host directly, on a laptop through `ai-tunnel`. **No cloud provider on
-the host** (rule 3, D3). VS Code and Cline setup follows vendor docs read
+the host directly, on a laptop through `ai-tunnel`. A cloud provider in the
+client is your choice (ADR 0056). `:1234` stays local. VS Code and Cline setup follows vendor docs read
 2026-11-08; OpenCode follows oMLX's OpenCode writer and OpenCode's plugin
 docs, read 2026-11-09. Client gates against oMLX are still open for
 OpenCode.
@@ -431,6 +432,28 @@ Cline the task should stop, and a line should appear in the log.
 VS Code reads `AGENTS.md` (`chat.useAgentsMdFile`), so the repo rules
 apply.
 
+8. **Web search.** Copilot's own search goes to GitHub. Local search is
+   `searxng_web_search` (ADR 0045, 0055, 0056). `scripts/install-host.sh`
+   writes it when Podman or Docker is running, and removes it when neither
+   is. Two files, checked against the VS Code MCP docs on 2026-11-29.
+   The Local harness reads `servers` in
+   `~/Library/Application Support/Code/User/mcp.json`. The Copilot harness
+   reads `mcpServers` in `~/.copilot/mcp-config.json`. Same command. Do not
+   set `SEARXNG_URL`. Restart VS Code.
+
+```json
+{
+  "servers": {
+    "searxng": {
+      "type": "stdio",
+      "command": "/opt/homebrew/bin/node",
+      "args": ["/path/to/hearth/scripts/searxng-mcp.mjs"],
+      "tools": ["searxng_web_search"]
+    }
+  }
+}
+```
+
 ### Cline (VS Code, JetBrains, Desktop, CLI)
 
 README → *Cline* has the field table. Extra detail here:
@@ -449,8 +472,9 @@ README → *Cline* has the field table. Extra detail here:
    Cline selects a role; it does not demand-load —
    run `scripts/demand-load.sh <role> up` on the host before picking a
    swap role, then `down` and switch Cline back. Capabilities: streaming,
-   tools, reasoning; prompt cache off. Do **not** use Sign in, Cline Pass,
-   or Usage-Billing for sensitive repos.
+   tools, reasoning; prompt cache off. Sign in, Cline Pass, and
+   Usage-Billing send work to Cline. Leave them off when you want that
+   work to stay here.
 3. **Settings → General:** clear "Allow error and usage reporting". It is
    on by default. The docs say it excludes code and prompts, but it still
    sends usage data.
@@ -500,8 +524,8 @@ exact hook stdin field names on the installed versions, and VS Code's
    yourself (or whatever secret path your OpenCode build documents) — never
    commit it. Dual machine: add `hearth-remote` at
    `http://127.0.0.1:1235/v1` the same way (ADR 0040).
-4. **No cloud provider on the host** for sensitive repos. Turn telemetry
-   off when the setting exists.
+4. A cloud provider may stay (ADR 0056). That call leaves the machine.
+   Turn telemetry off when the setting exists.
 5. **Loop guard:** `scripts/install-loop-guard.sh` once, then restart
    OpenCode. This repo's `.opencode/plugins/hearth-loop-guard/` covers
    work inside the hearth checkout. The plugin shells out to
@@ -628,12 +652,12 @@ stopped thinking, which by definition is not something you notice.
 Not recommended here, recorded so the question does not come round again.
 Checked 2026-11-07 by web search; vendor claims, not tested on this host.
 Rule 3 applies to all of them: a tool that sends code to a cloud service,
-for indexing or an agent, is for non-sensitive repos only.
+for indexing or an agent, leaves the machine. Use it when you mean to.
 
 | Editor | Local models | Cloud by default | State |
 |---|---|---|---|
 | JetBrains (AI Assistant, Junie) — setup above | Ollama, LM Studio, LiteLLM. Local models can be assigned to features beyond chat. Junie (out of beta June 2026, on ACP) can use them; one JetBrains answer says only from Junie CLI. "Junie Local" bundles its own local model and needs a 64 GB M5 Mac | JetBrains AI subscription or own keys | Most credible second editor for local work. Not benched against oMLX's token auth |
-| Xcode 27 — setup above | "Locally Hosted" provider by port (Intelligence settings). Unverified whether it can send oMLX's token | Built-in Claude, Gemini and OpenAI agents with your own keys; ACP agents | Swift only. Locally Hosted at `:1234`, never its cloud agents, for sensitive work |
+| Xcode 27 — setup above | "Locally Hosted" provider by port (Intelligence settings). Unverified whether it can send oMLX's token | Built-in Claude, Gemini and OpenAI agents with your own keys; ACP agents | Swift only. Locally Hosted at `:1234` is the local path. Its cloud agents are your choice (ADR 0056) |
 | VS Code + Copilot | Custom Endpoint, no GitHub login from 1.122 (Local harness) for chat. Inline completions and NES go to GitHub, allowed outside sensitive repos (needs a GitHub sign-in and Copilot plan, ADR 0041); code search stays off | Copilot | On trial — setup above (ADR 0036) |
 | Cursor | Custom endpoint possible; earlier it rejected non-HTTPS base URLs | Indexing and search use Cursor's cloud | Not used here |
 | Windsurf, Kiro, Antigravity | Nothing found | Agent-first cloud IDEs | Not used here |

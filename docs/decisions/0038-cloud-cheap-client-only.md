@@ -1,7 +1,7 @@
 # ADR 0038 — cloud-cheap is client-only; the host holds no cloud key
 
 **Date:** 2026-11-08
-**Status:** accepted by the operator 2026-11-08.
+**Status:** accepted by the operator 2026-11-08. Amended 2026-11-29 by ADR 0056: a client may hold its own cloud provider. The host still holds no cloud key.
 
 ## Context
 

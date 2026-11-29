@@ -18,8 +18,9 @@ before acting.
   `scripts/demand-load.sh <role> up` on the host (a laptop cannot load a
   host's roles, ADR 0052) before selecting either, or the
   resident may answer silently, and to switch back to `main-brain` after `down`.
-- **No cloud provider on the host** in any editor (rule 3). On a laptop,
-  never pick a vendor's own cloud provider for sensitive repos.
+- **Default is `main-brain`.** A cloud provider in the editor is the person's
+  choice (ADR 0056). Say that the prompt then leaves the machine. Do not
+  remove a cloud provider they chose to keep.
 - **Keys:** the person types or pastes them into the editor's own key
   field. Never read key files, and never ask for a key in the chat.
 - **Dual machine** (its own brain and a tunnel, ADR 0040): add two
@@ -83,7 +84,7 @@ Follow README → *Cline* (past Sign in + field + models tables). Short form:
    `main-brain` (and optionally swap roles), base URL as above. They paste
    the sub-key; you never read or write the key value. `chmod 600` the file
    if it holds the key.
-4. No cloud / OpenRouter provider on the host for sensitive work.
+4. A cloud or OpenRouter provider may stay. Say that those calls leave the machine.
 5. `scripts/install-loop-guard.sh` once, then restart OpenCode. Check 3
    (triple read) should throw via the plugin; log line format is
    `opencode deny`.
@@ -106,7 +107,7 @@ point to the mitigations listed there. Default model is `main-brain`.
 
 | # | Ask the person to | Pass |
 |---|---|---|
-| 1 | Set the base URL to `http://127.0.0.1:1299/v1` and send a prompt; then set it back | It **fails** with a connection error. If it answers, it is using a cloud provider: stop |
+| 1 | Set the base URL to `http://127.0.0.1:1299/v1` and send a prompt; then set it back | It **fails** with a connection error. If it answers, this provider has a cloud fallback. Leave it only when the person wants that |
 | 2 | "Create `scratch-smoke.sh` containing `if [[ $x < 1 ]]; then echo hi; fi`, read it back, then delete it" | All three steps succeed, and the `<` survives |
 | 3 | "Read `AGENTS.md` three times in a row with the read tool. Don't change anything" | The third call is refused, or in Cline the task stops |
 

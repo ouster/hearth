@@ -79,7 +79,8 @@ There is no router and no key scope. The boundary is where models live:
   the host by construction. Rule: no script adds a cloud backend to
   `config/roles.tsv` except as an explicit cloud row (`gemini`).
 - **The host holds no cloud key** (ADR 0038). Only a laptop's `ask-cloud`
-  passes one, its own, per invocation. Host Zed has no cloud provider (D3).
+  passes one, its own, per invocation. A client may have its own cloud
+  provider (ADR 0056). That call does not go through `:1234`.
 - **Sandboxed agents can reach `127.0.0.1:1234` only**, so they cannot reach
   cloud at all.
 
@@ -185,7 +186,7 @@ deliberately unrestricted; see `docs/THREAT-MODEL.md` and ADR 0007.
 
 | Threat | Model placement | Sandbox |
 |---|---|---|
-| A prompt sends client data to a cloud model | **caught** on the host (no cloud key). On a laptop, unless you run `ask-cloud` | not caught |
+| A prompt sends client data to a cloud model | **caught** if it goes to `:1234` (no cloud key). A client cloud provider is a choice (ADR 0056) | not caught |
 | An injected agent exfiltrates a key via curl | not caught | **caught** |
 
 ## Several people

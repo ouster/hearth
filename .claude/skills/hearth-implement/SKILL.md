@@ -27,7 +27,7 @@ build (CLAUDE.md). Do not start building because the plan looks right.
 
 - Touch only what the task needs. Match local style.
 - Roles everywhere except `config/roles.tsv` and `docs/MODELS.md`.
-- Never route sensitive data to cloud. Never put model tags in aliases.
+- Do not add a remote backend to oMLX. A client cloud provider is the person's choice (ADR 0056). Never put model tags in aliases.
 - Shell: bash 3.2-safe, LF only.
 - Do not read or print `~/.config/hearth/env`, `~/.hearth-key`, or tunnel keys;
   `ls -l` for permissions only.

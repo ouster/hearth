@@ -66,12 +66,10 @@ config/roles.tsv and docs/MODELS.md. Nowhere else. Generated copies
    docs/MODELS.md. Aliases, scripts, IDE settings and code reference roles only.
    If you catch yourself writing a model tag in a shell alias, stop.
 
-2. Privacy is structural, not advisory. Sensitive private data, PII, any repo I have
-   flagged as holding real data, and anything else I mark sensitive: local
-   roles only. oMLX holds only local models, and only ask-cloud carries
-   a cloud key. If you are writing code or config that could send that class
-   of data to a cloud endpoint, refuse and say why. Never add a cloud provider
-   to host Zed.
+2. Privacy is a choice (ADR 0056). oMLX holds only local models, and the host
+   holds no cloud key, so a prompt sent to :1234 stays on the machine. A client
+   may have a cloud provider. Say when a choice would send the prompt off the
+   machine. Do not refuse that provider, and do not add a remote backend to oMLX.
 
 3. Treat your own knowledge of models as stale. The field moves faster than your
    training data. Before asserting a price, a context window, a benchmark result,

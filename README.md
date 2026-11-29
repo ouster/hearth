@@ -89,20 +89,20 @@ If the installer stops and asks for a host token, do the token step below. Then 
 
 ### 6. Search is optional
 
-Podman and Docker are optional. Either one can run SearXNG on this Mac at `127.0.0.1:8888`. Skip both and the model still works.
+Podman and Docker are optional. Either one runs SearXNG on this Mac at `127.0.0.1:8888`. That is the local tool `searxng_web_search`. Skip both and the model still works.
 
-These clients already have their own search. The model may call that tool or `searxng_web_search` when both are listed.
+OpenCode can use SearXNG. So can Cline, Kilo, Goose, Zed, and VS Code. The model calls whichever listed tool it wants. Podman or Docker is required only for the SearXNG column.
 
-| Client | Its own search |
-|---|---|
-| Cline | Yes. The query goes to Cline |
-| OpenCode | Yes. The query goes to the vendor |
-| Kilo | Yes. The query can leave this Mac |
-| Goose | No. Only `searxng_web_search` if SearXNG is up |
-| Zed | Zed's own search goes to Zed. Local search is a separate profile |
-| VS Code | No SearXNG from this installer. Copilot search goes to GitHub |
+| Client | Own search | SearXNG on this Mac |
+|---|---|---|
+| Cline | Yes. The query goes to Cline | Yes. Add the server in [`docs/IDES.md`](docs/IDES.md). The installer turns that entry on or off |
+| OpenCode | Yes. The query goes to the vendor | Yes. Add the server in [`docs/IDES.md`](docs/IDES.md). The installer turns that entry on or off |
+| Kilo | Yes. The query can leave this Mac | Yes. `scripts/install-host.sh` writes the tool |
+| Goose | No | Yes. Add the extension in [`docs/IDES.md`](docs/IDES.md). This is the search Hearth adds |
+| Zed | Yes. The query goes to Zed | Yes, on the local search profile |
+| VS Code | Copilot search goes to GitHub | Yes. `scripts/install-host.sh` writes the tool |
 
-`scripts/install-host.sh` starts SearXNG when Podman or Docker is already running. If neither is running, it turns `searxng_web_search` off. The client's own search stays. Login boot does the same start. The query still leaves. Do not search from a thread that holds names, addresses, or documents.
+`scripts/install-host.sh` starts SearXNG when Podman or Docker is already running. If neither is running, it turns `searxng_web_search` off. Own search stays. Login boot does the same start. The query still leaves. Do not search from a thread that holds names, addresses, or documents.
 
 Podman:
 
@@ -270,7 +270,7 @@ model.
   `deep-brain` (the 48 GB tier's weights).
 - **Software.** [Homebrew](https://brew.sh), git, `jq`, oMLX, and the
   Hugging Face CLI for downloads (*Quick start* installs the last two).
-  [Podman](https://podman.io) or Docker, both optional, for local search. Quick start step 6. Without either, clients keep only their own search.
+  [Podman](https://podman.io) or Docker, both optional, for SearXNG. Quick start step 6. Without either, a client's own search still works. Goose and Zed's local search profile need SearXNG.
 
 ## Community benches
 
@@ -475,7 +475,7 @@ Start with **Cline** or **Kilo**. Both can run the loop guard. Zed cannot. VS Co
 &nbsp; <a href="#usage">aider</a>
 </p>
 
-Every editor defaults to the role `main-brain` at `http://127.0.0.1:1234/v1` (ADR 0048). On the host that address is local. On a laptop it is the tunnel. `coding-brain` (64 GB host) and `deep-brain` are swap roles. Pick one only after `scripts/demand-load.sh <role> up` on the host. Switch back to `main-brain` after `down`. Authenticate with a token. Use your laptop token, or a per-editor token you can revoke on its own (`scripts/omlx.sh sub-key add <editor>-<machine>` on the host). Names are letters, digits, `-` and `_`. No editor gets a cloud provider on the host (rule 3). On a dual machine (ADR 0040), add a second provider, `hearth-remote`, at `http://127.0.0.1:1235/v1`. Full detail is in [`docs/IDES.md`](docs/IDES.md).
+Every editor defaults to the role `main-brain` at `http://127.0.0.1:1234/v1` (ADR 0048). On the host that address is local. On a laptop it is the tunnel. `coding-brain` (64 GB host) and `deep-brain` are swap roles. Pick one only after `scripts/demand-load.sh <role> up` on the host. Switch back to `main-brain` after `down`. Authenticate with a token. Use your laptop token, or a per-editor token you can revoke on its own (`scripts/omlx.sh sub-key add <editor>-<machine>` on the host). Names are letters, digits, `-` and `_`. An editor may also have a cloud provider. That call leaves the machine. oMLX at `:1234` stays local (ADR 0056). On a dual machine (ADR 0040), add a second provider, `hearth-remote`, at `http://127.0.0.1:1235/v1`. Full detail is in [`docs/IDES.md`](docs/IDES.md).
 
 **Loops.** `scripts/loop-guard.sh` runs before every tool call in VS Code, Cline, OpenCode, and Kilo (ADR 0036, 0043). It refuses the third identical call in a row. It stops the run after 80 calls in one session. Run `scripts/install-loop-guard.sh` once per machine to cover every repo. This repo is wired already (`.github/hooks/`, `.clinerules/hooks/`, `.opencode/plugins/`, `.kilo/plugin/`). Refusals are logged to `~/Library/Logs/hearth-loop-guard.log`. Zed has no hooks. See below.
 
@@ -498,9 +498,17 @@ Chat and the agent default to `main-brain`. Inline completions and next
 edit suggestions are Microsoft's: they need a GitHub sign-in, and the
 text around the cursor goes to GitHub's servers (ADR 0041). A sensitive
 repo turns both off in its own `.vscode/settings.json`
-(`scripts/vscode-check.sh --show-sensitive`).
+(`scripts/vscode-check.sh --show-sensitive`). A cloud model in VS Code is
+your choice. `scripts/vscode-check.sh` warns and does not fail.
 
-Copilot Free, Student, and Pro all do that. Allowances below are from
+`scripts/install-host.sh` writes `searxng_web_search` when Podman or Docker
+is running. It writes
+`~/Library/Application Support/Code/User/mcp.json` for the Local harness
+and `~/.copilot/mcp-config.json` for the Copilot harness. It removes that
+entry when neither runtime is running. Restart VS Code. Copilot's own
+search still goes to GitHub. The model can call either tool.
+
+Copilot Free, Student, and Pro all send those completions to GitHub. Allowances below are from
 GitHub's billing docs and plans page, and from the GitHub Education
 post of 1 June 2026, read 2026-11-09. One AI credit is $0.01 of model
 use. Completions and next edit suggestions are not billed as credits
@@ -699,8 +707,7 @@ writer uses today:
 }
 ```
 
-Type the sub-key yourself; never commit it. Add the SearXNG MCP server and the `webfetch` deny from `docs/IDES.md` (ADR 0045). Do not set `SEARXNG_URL`. No cloud / OpenRouter provider
-on the host for sensitive work (rule 3). Dual machine (ADR 0040): add
+Type the sub-key yourself; never commit it. Add the SearXNG MCP server and the `webfetch` deny from `docs/IDES.md` (ADR 0045). Do not set `SEARXNG_URL`. A cloud or OpenRouter provider may stay. That call leaves the machine (ADR 0056). Dual machine (ADR 0040): add
 `hearth-remote` the same way at `http://127.0.0.1:1235/v1`.
 
 Run `scripts/install-loop-guard.sh` once, then restart OpenCode so it loads
@@ -718,8 +725,8 @@ models today, so that path is deferred (`docs/MOBILE.md`).
 2. **Assign `main-brain` by hand** to chat and every feature you use. A
    feature with no local model assigned can fall back to JetBrains' cloud
    if a subscription is signed in. Demand-load before picking a swap role.
-3. **Offline mode on** for sensitive repos. No JetBrains AI cloud model on
-   the host.
+3. **Offline mode** is the privacy option for a repo. A JetBrains cloud
+   model is your choice. That call leaves the machine.
 
 AI Assistant has no hooks.
 

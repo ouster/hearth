@@ -243,7 +243,7 @@ esac
 hdr "VS Code and loop guard (ADR 0036, 0043)"
 vs=$("${ROOT}/scripts/vscode-check.sh" 2>&1); vrc=$?
 case "$vrc" in
-  0) ok "VS Code settings keep code on the host (scripts/vscode-check.sh)" ;;
+  0) ok "VS Code settings checked (scripts/vscode-check.sh)" ;;
   1) wrn "VS Code: $(printf '%s' "$vs" | grep FAIL | head -1 | sed 's/^FAIL *//') — scripts/vscode-check.sh" ;;
   *) ok "VS Code not set up here (skipped)" ;;
 esac
