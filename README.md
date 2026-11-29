@@ -379,13 +379,7 @@ host** (rule 3). On a dual machine (ADR 0040), add a second provider,
 `hearth-remote`, at `http://127.0.0.1:1235/v1` for the bigger host. Full
 detail: [`docs/IDES.md`](docs/IDES.md).
 
-**Loops.** `scripts/loop-guard.sh` runs before every tool call in VS Code,
-Cline, and OpenCode (ADR 0036, 0043). It refuses the third identical call
-in a row, and stops the run after 80 calls in one session. Run
-`scripts/install-loop-guard.sh` once per machine to cover every repo; this
-one is wired already (`.github/hooks/`, `.clinerules/hooks/`,
-`.opencode/plugins/`). Refusals are logged to
-`~/Library/Logs/hearth-loop-guard.log`. Zed has no hooks; see below.
+**Loops.** `scripts/loop-guard.sh` runs before every tool call in VS Code, Cline, OpenCode, and Kilo (ADR 0036, 0043). It refuses the third identical call in a row. It stops the run after 80 calls in one session. Run `scripts/install-loop-guard.sh` once per machine to cover every repo. This repo is wired already (`.github/hooks/`, `.clinerules/hooks/`, `.opencode/plugins/`, `.kilo/plugin/`). Refusals are logged to `~/Library/Logs/hearth-loop-guard.log`. Zed has no hooks. See below.
 
 **Check any client in a few steps** (hearth folder open):
 

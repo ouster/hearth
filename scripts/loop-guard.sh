@@ -1,20 +1,21 @@
 #!/bin/bash
 # Brake for agent loops (ADR 0036, 0043). Runs as a PreToolUse hook in
-# VS Code (Local or Copilot harness) and Cline, and via an OpenCode plugin
-# that shells out here. It reads the hook's JSON on stdin and answers in
+# VS Code (Local or Copilot harness) and Cline, and via an OpenCode or Kilo
+# plugin that shells out here. It reads the hook's JSON on stdin and answers in
 # that client's format:
 #
 #   - the same tool call (name + arguments) HEARTH_LOOP_REPEAT times in a
 #     row (default 3): the call is denied, and the reason tells the model
 #     to stop repeating itself and ask the operator. Cline has no deny
-#     without stopping, so there the task stops. OpenCode's plugin throws
-#     the errorMessage and the tool never runs.
+#     without stopping, so there the task stops. The OpenCode and Kilo
+#     plugins throw the errorMessage and the tool never runs.
 #   - more than HEARTH_LOOP_BUDGET tool calls in one session (default 80):
-#     the run is stopped (OpenCode: same throw).
+#     the run is stopped (OpenCode and Kilo: same throw).
 #
 #   scripts/loop-guard.sh --format vscode   < hook.json
 #   scripts/loop-guard.sh --format cline    < hook.json
 #   scripts/loop-guard.sh --format opencode < hook.json
+#   scripts/loop-guard.sh --format kilo     < hook.json
 #   scripts/loop-guard.sh --self-test
 #
 # --workspace marks the copy wired into this repo (.github/hooks,
@@ -62,7 +63,7 @@ LOG="${HEARTH_LOOP_LOG:-$HOME/Library/Logs/hearth-loop-guard.log}"
 allow() {
   case "$FORMAT" in
     cline) printf '{"cancel": false}\n' ;;
-    opencode) jq -cn '{allow: true}' ;;
+    opencode|kilo) jq -cn '{allow: true}' ;;
     *) printf '{}\n' ;;
   esac
   exit 0
@@ -78,7 +79,7 @@ block() {
   case "$FORMAT" in
     cline)
       jq -cn --arg r "$reason" '{cancel: true, errorMessage: $r}' ;;
-    opencode)
+    opencode|kilo)
       jq -cn --arg r "$reason" '{allow: false, errorMessage: $r}' ;;
     *)
       jq -cn --arg r "$reason" --arg k "$kind" '
@@ -173,6 +174,10 @@ self_test() {
   check "opencode: 1st call allowed" opencode "$o" '"allow":true'
   check "opencode: 2nd call allowed" opencode "$o" '"allow":true'
   check "opencode: 3rd identical call denied" opencode "$o" '"allow":false'
+  local k='{"session_id":"t6","tool_name":"read","tool_input":{"filePath":"a"}}'
+  check "kilo: 1st call allowed" kilo "$k" '"allow":true'
+  check "kilo: 2nd call allowed" kilo "$k" '"allow":true'
+  check "kilo: 3rd identical call denied" kilo "$k" '"allow":false'
   check "copilot camelCase shape read" vscode '{"sessionId":"t3","toolName":"edit","toolArgs":"{}"}' '^{}$'
   check "unknown shape allowed" vscode '{"hello":1}' '^{}$'
   check "empty input allowed" cline '' '"cancel": false'

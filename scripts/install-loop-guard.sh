@@ -1,19 +1,22 @@
 #!/bin/bash
 # Install the loop guard (scripts/loop-guard.sh, ADR 0036, 0043) as a global
-# PreToolUse hook / OpenCode plugin, so it covers repos other than this one.
+# PreToolUse hook / OpenCode plugin / Kilo plugin, so it covers repos other
+# than this one.
 #
 #   scripts/install-loop-guard.sh            # install / update
 #   scripts/install-loop-guard.sh --check    # report, change nothing
 #   scripts/install-loop-guard.sh --remove
 #
-# Writes three places, all pointing at this checkout's loop-guard.sh:
+# Writes four places, all pointing at this checkout's loop-guard.sh:
 #   Cline:    ~/Documents/Cline/Hooks/PreToolUse
 #   VS Code:  ~/.copilot/hooks/hearth-loop-guard.json  (Copilot harness user path)
 #   OpenCode: ~/.config/opencode/plugins/hearth-loop-guard/index.js
+#   Kilo:     ~/.config/kilo/plugin/hearth-loop-guard.js
 # VS Code's Local harness may not read ~/.copilot/hooks. If a repo shows no
 # guard, add that folder to `chat.hookFilesLocations` (docs/IDES.md).
 # OpenCode discovers ~/.config/opencode/plugins/ at startup; restart OpenCode
-# after install.
+# after install. Kilo discovers ~/.config/kilo/plugin/ at startup; restart
+# Kilo after install. KILO_PURE=1 skips the plugin.
 #
 # Never overwrites a file it did not write: those carry no hearth marker.
 # Exit 0 installed / removed, 1 missing or stale (--check) or refused,
@@ -25,6 +28,7 @@ GUARD="${ROOT}/scripts/loop-guard.sh"
 CLINE_HOOK="${CLINE_HOOKS_GLOBAL:-$HOME/Documents/Cline/Hooks}/PreToolUse"
 VSCODE_HOOK="${COPILOT_HOME:-$HOME/.copilot}/hooks/hearth-loop-guard.json"
 OPENCODE_PLUGIN="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}/plugins/hearth-loop-guard/index.js"
+KILO_PLUGIN="${KILO_CONFIG_DIR:-$HOME/.config/kilo}/plugin/hearth-loop-guard.js"
 MARK="hearth loop guard"
 MODE="install"
 case "${1:-}" in
@@ -138,7 +142,73 @@ one() {
 }
 
 command -v jq >/dev/null 2>&1 || { echo "could not run: jq not found"; exit 2; }
+kilo_body() {
+  # Same throw-on-deny contract as OpenCode. Kilo's documented load shape is
+  # `export default { id, server }` where server is an async plugin function
+  # (kilo.ai/docs/automate/extending/plugins, read 2026-11-29).
+  local g
+  g=$(printf '%s' "$GUARD" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  cat <<EOF
+// ${MARK}. Written by scripts/install-loop-guard.sh.
+import { spawnSync } from "node:child_process"
+
+const MARK = "${MARK}"
+const GUARD = process.env.HEARTH_LOOP_GUARD || "${g}"
+
+function check(tool, args, sessionID) {
+  if (!tool) return
+  const input = JSON.stringify({
+    session_id: sessionID || "kilo",
+    tool_name: tool,
+    tool_input: args && typeof args === "object" ? args : {},
+  })
+  const r = spawnSync(GUARD, ["--format", "kilo"], {
+    input,
+    encoding: "utf8",
+    timeout: 5000,
+    env: {
+      ...process.env,
+      PATH: \`/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:\${process.env.PATH || ""}\`,
+    },
+  })
+  if (r.error || r.status !== 0) return
+  let out
+  try {
+    out = JSON.parse((r.stdout || "").trim() || "{}")
+  } catch {
+    return
+  }
+  if (out.allow === false) {
+    throw new Error(out.errorMessage || \`\${MARK}: denied\`)
+  }
+}
+
+function before(input, output) {
+  const tool = input?.tool || input?.toolName || ""
+  const args = output?.args ?? input?.args ?? input?.tool_input ?? {}
+  const sid =
+    input?.sessionID ||
+    input?.sessionId ||
+    input?.session_id ||
+    input?.session?.id ||
+    ""
+  check(tool, args, sid)
+}
+
+const HearthLoopGuard = async () => ({
+  "tool.execute.before": before,
+})
+
+export default {
+  id: "hearth-loop-guard",
+  name: MARK,
+  server: HearthLoopGuard,
+}
+EOF
+}
+
 one "$CLINE_HOOK" "$(cline_body)" 755
 one "$VSCODE_HOOK" "$(vscode_body)" 644
 one "$OPENCODE_PLUGIN" "$(opencode_body)" 644
+one "$KILO_PLUGIN" "$(kilo_body)" 644
 exit "$rc"

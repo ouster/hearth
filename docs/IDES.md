@@ -375,10 +375,12 @@ hash only, never the arguments.
 | This repo, VS Code | `.github/hooks/hearth-loop-guard.json` |
 | This repo, Cline | `.clinerules/hooks/PreToolUse` |
 | This repo, OpenCode | `.opencode/plugins/hearth-loop-guard/` (throws on deny) |
-| Every other repo | `scripts/install-loop-guard.sh` writes the Cline hook, the VS Code Copilot hook, and `~/.config/opencode/plugins/hearth-loop-guard/index.js`. `--check`, `--remove` |
+| This repo, Kilo | `.kilo/plugin/hearth-loop-guard.js` (throws on deny) |
+| Every other repo | `scripts/install-loop-guard.sh` writes the Cline hook, the VS Code Copilot hook, `~/.config/opencode/plugins/hearth-loop-guard/index.js`, and `~/.config/kilo/plugin/hearth-loop-guard.js`. `--check`, `--remove` |
 
 If VS Code's Local harness ignores `~/.copilot/hooks`, add that folder to
-`chat.hookFilesLocations`. Restart OpenCode after installing the plugin.
+`chat.hookFilesLocations`. Restart OpenCode and Kilo after installing the plugin.
+`KILO_PURE=1` skips Kilo's plugin. Kilo loads every `.js` file in `.kilo/plugin/` and `~/.config/kilo/plugin/`. The plugin throws from `tool.execute.before` (Kilo plugin docs, read 2026-11-29). A live Kilo session has not been checked.
 `preflight.sh` runs `loop-guard.sh --self-test`.
 
 **Check it in each client:** ask the agent to read the same file three
